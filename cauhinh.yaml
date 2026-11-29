@@ -1,0 +1,33 @@
+du_an:
+  nhom: "16"
+  thanh_vien: ["22110166", "22110101", "22110030", "22110246"]
+  cau_hoi: "Trong một lĩnh vực khoa học xác định qua các năm gần đây, số lượng công bố và tỷ lệ truy cập mở phân bố như thế nào giữa các quốc gia, và mức chênh lệch giữa nhóm quốc gia dẫn đầu với các quốc gia còn lại ra sao? "
+  seed: 20262
+
+duong_dan:
+  raw_works: "data/raw/openalex_works.json"
+  raw_countries: "data/raw/worldbank_countries.json"
+  interim_merged: "data/interim/du_lieu_hop_nhat.csv"
+  processed: "data/processed/du_lieu_sach.csv"
+  thu_muc_hinh: "ket_qua/hinh"
+  thu_muc_bang: "ket_qua/bang"
+  tom_tat: "ket_qua/tom_tat.json"
+  nhat_ky: "ket_qua/nhat_ky.log"
+
+nguon_api:
+  openalex:
+    url: "https://api.openalex.org/works"
+    filter: "concepts.id:C41008148,publication_year:2020-2025"
+    select: "id,publication_date,publication_year,open_access,cited_by_count,authorships"
+    per_page: 200
+    so_trang_toi_da: 110
+    timeout_giay: 30
+    mailto: "sinhvien@student.hcmus.edu.vn"
+    api_key:   # Dien api_key OpenAlex neu co; de trong se dung bien moi truong OPENALEX_API_KEY hoac nguon du phong
+  worldbank:
+    url: "https://api.worldbank.org/v2/country"
+    format: "json"
+    per_page: 400
+    timeout_giay: 30
+
+
