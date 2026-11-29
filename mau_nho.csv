@@ -1,0 +1,6 @@
+work_id,publication_date,publication_year,is_oa,oa_status,country_code,cited_by_count,country_name,region_name,income_level
+W1,2022-05-01,2022,True,GOLD,uk,10,United Kingdom,Europe & Central Asia,High income
+W1,2022-05-01,2022,True,gold,GB,10,United Kingdom,Europe & Central Asia,High income
+W2,2023-01-15,2023,False,CLOSED,VN,5,Viet Nam,East Asia & Pacific,Lower middle income
+W3,sai-ngay,2023,True,green,US,3,United States,North America,High income
+W4,2024-03-10,2024,True,hybrid,,7,,,
