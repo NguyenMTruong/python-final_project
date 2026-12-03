@@ -334,3 +334,81 @@ class BoNapOpenAlex(TienIchTepJson, BoNapDuLieu):
             "openalex"
         )
 
+class BoNapWorldBank(TienIchTepJson, BoNapDuLieu):
+    """Doc cac trang chi so World Bank va gop thanh mot bang."""
+
+    def __init__(
+        self,
+        duong_dan_cache: str | Path,
+        chi_so: list[str]
+    ) -> None:
+        super().__init__(duong_dan_cache)
+        self._chi_so = list(chi_so)
+
+    def tai(self) -> pd.DataFrame:
+        """Doc cac chi so trong bo dem va gop theo quoc gia, nam."""
+
+        gop: dict[
+            tuple[str | None, int],
+            dict[str, Any]
+        ] = {}
+
+        for ten in self._chi_so:
+            cac_tep = self.liet_ke_tep(
+                self.duong_dan_cache,
+                f"{ten}_trang*.json"
+            )
+
+            for tep in cac_tep:
+                noi_dung = self.doc_json(tep)
+
+                if (
+                    not isinstance(noi_dung, list)
+                    or len(noi_dung) < 2
+                ):
+                    raise LoiDuLieuError(
+                        f"Tep {tep.name} khong dung khuon World Bank"
+                    )
+
+                for muc in noi_dung[1] or []:
+                    quoc_gia = muc.get("country") or {}
+                    ma = quoc_gia.get("id")
+
+                    try:
+                        nam = int(muc.get("date"))
+                    except (TypeError, ValueError) as loi:
+                        raise LoiDuLieuError(
+                            f"Nam khong hop le trong {tep.name}: "
+                            f"{muc.get('date')!r}"
+                        ) from loi
+
+                    dong = gop.setdefault(
+                        (ma, nam),
+                        {
+                            "country_code": ma,
+                            "publication_year": nam,
+                            "ten_quoc_gia": quoc_gia.get("value"),
+                        }
+                    )
+
+                    dong[ten] = muc.get("value")
+
+        LOG.info(
+            "World Bank: %d cap (quoc gia, nam)",
+            len(gop)
+        )
+
+        cot = [
+            "country_code",
+            "publication_year",
+            "ten_quoc_gia",
+            *self._chi_so
+        ]
+
+        return self.thanh_bang(
+            list(gop.values()),
+            cot,
+            "worldbank"
+        )
+
+    
