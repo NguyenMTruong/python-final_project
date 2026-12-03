@@ -245,3 +245,92 @@ class ThuThapWorldBank(ThuThapApi):
 
         return cac_tep
 
+class BoNapOpenAlex(TienIchTepJson, BoNapDuLieu):
+    """Doc cac trang JSON OpenAlex trong bo dem va tach moi cong bo."""
+
+    COT = [
+        "work_id",
+        "publication_year",
+        "publication_date",
+        "cited_by_count",
+        "is_oa",
+        "oa_status",
+        "country_code",
+    ]
+
+    @staticmethod
+    def lam_phang(
+        cong_bo: dict[str, Any]
+    ) -> list[dict[str, Any]]:
+        """Tach mot cong bo thanh cac dong theo quoc gia tac gia."""
+
+        mo = cong_bo.get("open_access") or {}
+
+        goc = {
+            "work_id": cong_bo.get("id"),
+            "publication_year": cong_bo.get("publication_year"),
+            "publication_date": cong_bo.get("publication_date"),
+            "cited_by_count": cong_bo.get("cited_by_count"),
+            "is_oa": mo.get("is_oa"),
+            "oa_status": mo.get("oa_status"),
+        }
+
+        ma_quoc_gia: list[str | None] = []
+
+        for tac_gia in cong_bo.get("authorships") or []:
+            ma_quoc_gia.extend(
+                tac_gia.get("countries") or []
+            )
+
+        if not ma_quoc_gia:
+            ma_quoc_gia = [None]
+
+        return [
+            {**goc, "country_code": ma}
+            for ma in ma_quoc_gia
+        ]
+
+    def tai(self) -> pd.DataFrame:
+        """Doc cac trang OpenAlex va noi thanh mot bang."""
+
+        dong: list[dict[str, Any]] = []
+        so_cong_bo = 0
+
+        cac_tep = self.liet_ke_tep(
+            self.duong_dan_cache,
+            "nam*_trang*.json"
+        )
+
+        for tep in cac_tep:
+            noi_dung = self.doc_json(tep)
+
+            ket_qua = (
+                noi_dung.get("results")
+                if isinstance(noi_dung, dict)
+                else None
+            )
+
+            if ket_qua is None:
+                raise LoiDuLieuError(
+                    f"Tep {tep.name} khong co khoa results"
+                )
+
+            for cong_bo in ket_qua:
+                dong.extend(self.lam_phang(cong_bo))
+
+            so_cong_bo += len(ket_qua)
+
+        LOG.info(
+            "OpenAlex: %d tep, %d cong bo, "
+            "%d dong sau khi tach quoc gia",
+            len(cac_tep),
+            so_cong_bo,
+            len(dong)
+        )
+
+        return self.thanh_bang(
+            dong,
+            self.COT,
+            "openalex"
+        )
+
