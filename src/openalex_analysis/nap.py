@@ -68,4 +68,70 @@ class TienIchTepJson:
             )
 
         return pd.DataFrame(dong, columns=cot)
-    
+
+class ThuThapApi(ABC):
+    """Lop co so cho viec thu thap du lieu tu REST API ve bo dem."""
+
+    SO_LAN_THU = 4
+
+    def __init__(self, cau_hinh: CauHinhDuAn) -> None:
+        self._cau_hinh = cau_hinh
+
+    @abstractmethod
+    def thu_thap(self) -> list[Path]:
+        """Tai cac trang chua co trong bo dem."""
+        raise NotImplementedError
+
+    @staticmethod
+    def tao_url(goc: str, tham_so: dict[str, Any]) -> str:
+        return f"{goc}?{urllib.parse.urlencode(tham_so, safe=',:')}"
+
+    @staticmethod
+    def ghi_json(tep: Path, du_lieu: Any) -> None:
+        tep.parent.mkdir(parents=True, exist_ok=True)
+
+        tam = tep.with_suffix(".tmp")
+        tam.write_text(
+            json.dumps(du_lieu, ensure_ascii=False),
+            encoding="utf-8"
+        )
+        tam.replace(tep)
+
+    def goi_json(self, url: str) -> Any:
+        loi_cuoi: Exception | None = None
+
+        for lan in range(self.SO_LAN_THU):
+            try:
+                yeu_cau = urllib.request.Request(
+                    url,
+                    headers={
+                        "User-Agent": "cong-bo-oa-sinh-vien/1.0"
+                    }
+                )
+
+                with urllib.request.urlopen(
+                    yeu_cau, timeout=60
+                ) as phan_hoi:
+                    return json.load(phan_hoi)
+
+            except urllib.error.HTTPError as loi:
+                if 400 <= loi.code < 500 and loi.code != 429:
+                    raise LoiKetNoiApiError(
+                        f"API tra ve loi {loi.code}: {url}"
+                    ) from loi
+
+                loi_cuoi = loi
+
+            except (
+                urllib.error.URLError,
+                TimeoutError,
+                json.JSONDecodeError
+            ) as loi:
+                loi_cuoi = loi
+
+            time.sleep(2 ** lan)
+
+        raise LoiKetNoiApiError(
+            f"Khong goi duoc API sau {self.SO_LAN_THU} lan: "
+            f"{url} ({loi_cuoi})"
+        )
