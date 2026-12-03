@@ -135,3 +135,76 @@ class ThuThapApi(ABC):
             f"Khong goi duoc API sau {self.SO_LAN_THU} lan: "
             f"{url} ({loi_cuoi})"
         )
+
+class ThuThapOpenAlex(ThuThapApi):
+    """Thu thap mau ngau nhien cac cong bo moi nam tu OpenAlex."""
+
+    def __init__(self, cau_hinh: CauHinhDuAn) -> None:
+        super().__init__(cau_hinh)
+        self._cfg = cau_hinh.lay("nguon_api")["openalex"]
+
+        if self._cfg["nam_bat_dau"] > self._cfg["nam_ket_thuc"]:
+            raise LoiCauHinhError(
+                "openalex.nam_bat_dau lon hon nam_ket_thuc"
+            )
+
+    @property
+    def thu_muc_dem(self) -> Path:
+        raw = Path(self._cau_hinh.lay("duong_dan")["raw"])
+        return raw / self._cfg["thu_muc_con"]
+
+    def _url_trang(self, nam: int, trang: int) -> str:
+        tham_so = {
+            "filter": (
+                f"{self._cfg['bo_loc']},publication_year:{nam}"
+            ),
+            "sample": self._cfg["so_cong_bo_moi_nam"],
+            "seed": self._cau_hinh.seed,
+            "per-page": self._cfg["so_ban_ghi_moi_trang"],
+            "page": trang,
+            "select": self._cfg["truong_lay_ve"],
+            "mailto": self._cfg["email_lien_he"],
+        }
+
+        return self.tao_url(self._cfg["url"], tham_so)
+
+    def thu_thap(self) -> list[Path]:
+        cfg = self._cfg
+
+        so_trang = math.ceil(
+            cfg["so_cong_bo_moi_nam"]
+            / cfg["so_ban_ghi_moi_trang"]
+        )
+
+        cac_tep: list[Path] = []
+
+        for nam in range(
+            cfg["nam_bat_dau"],
+            cfg["nam_ket_thuc"] + 1
+        ):
+            for trang in range(1, so_trang + 1):
+                tep = (
+                    self.thu_muc_dem
+                    / f"nam{nam}_trang{trang:03d}.json"
+                )
+
+                if not tep.exists():
+                    self.ghi_json(
+                        tep,
+                        self.goi_json(self._url_trang(nam, trang))
+                    )
+
+                    LOG.info("Da tai %s", tep.name)
+
+                    time.sleep(
+                        cfg["nghi_giua_cac_lan_goi_giay"]
+                    )
+
+                cac_tep.append(tep)
+
+        LOG.info(
+            "OpenAlex: %d tep bo dem",
+            len(cac_tep)
+        )
+
+        return cac_tep
