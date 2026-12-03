@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-import math
+import os
 import time
 import urllib.error
 import urllib.parse
@@ -27,245 +27,316 @@ class TienIchTepJson:
 
     @staticmethod
     def doc_json(tep: Path) -> Any:
-        """Doc mot tep JSON ma hoa UTF-8."""
+        """Doc mot tep JSON ma hoa UTF-8.
+
+        Tham so:
+            tep: duong dan toi tep JSON.
+
+        Tra ve:
+            Noi dung JSON da parse.
+
+        Ngoai le:
+            LoiDuLieuError: khi khong mo duoc tep hoac JSON hong.
+        """
         try:
             with Path(tep).open(encoding="utf-8") as f:
                 return json.load(f)
         except (OSError, json.JSONDecodeError) as loi:
-            raise LoiDuLieuError(
-                f"Khong doc duoc tep JSON {tep}: {loi}"
-            ) from loi
+            raise LoiDuLieuError(f"Khong doc duoc tep JSON {tep}: {loi}") from loi
 
     @staticmethod
     def liet_ke_tep(thu_muc: Path, mau: str) -> list[Path]:
-        """Liet ke cac tep khop mau trong thu muc, da sap xep."""
+        """Liet ke cac tep khop mau trong thu muc, da sap xep.
+
+        Tham so:
+            thu_muc: thu muc bo dem.
+            mau: mau ten tep, vi du "*trang*.json".
+
+        Tra ve:
+            Danh sach tep theo thu tu ten.
+
+        Ngoai le:
+            LoiDuLieuError: khi thu muc khong ton tai hoac khong co tep nao.
+        """
         thu_muc = Path(thu_muc)
-
         if not thu_muc.is_dir():
-            raise LoiDuLieuError(
-                f"Khong co thu muc bo dem: {thu_muc}"
-            )
-
+            raise LoiDuLieuError(f"Khong co thu muc bo dem: {thu_muc}")
         cac_tep = sorted(thu_muc.glob(mau))
-
         if not cac_tep:
-            raise LoiDuLieuError(
-                f"Khong co tep {mau} trong {thu_muc}"
-            )
-
+            raise LoiDuLieuError(f"Khong co tep {mau} trong {thu_muc}")
         return cac_tep
 
     @staticmethod
-    def thanh_bang(
-        dong: list[dict[str, Any]],
-        cot: list[str],
-        ten: str
-    ) -> pd.DataFrame:
-        """Doi danh sach dong thanh bang theo thu tu cot da khai bao."""
-        if not dong:
-            raise DuLieuRongError(
-                f"Nguon {ten} khong co dong nao"
-            )
+    def thanh_bang(dong: list[dict[str, Any]], cot: list[str], ten: str) -> pd.DataFrame:
+        """Doi danh sach dong thanh bang theo thu tu cot da khai bao.
 
+        Tham so:
+            dong: danh sach dong, moi dong la mot tu dien.
+            cot: ten cac cot cua bang dau ra.
+            ten: ten nguon, dung trong thong bao loi.
+
+        Tra ve:
+            Bang du lieu.
+
+        Ngoai le:
+            DuLieuRongError: khi khong co dong nao.
+        """
+        if not dong:
+            raise DuLieuRongError(f"Nguon {ten} khong co dong nao")
         return pd.DataFrame(dong, columns=cot)
 
+
 class ThuThapApi(ABC):
-    """Lop co so cho viec thu thap du lieu tu REST API ve bo dem."""
+    """Lop co so cho viec thu thap du lieu tu REST API ve bo dem trong data/raw."""
 
     SO_LAN_THU = 4
+    KHOA_BAT_BUOC: tuple[str, ...] = ()
+    TEN_NGUON = ""
 
     def __init__(self, cau_hinh: CauHinhDuAn) -> None:
+        """Khoi tao bo thu thap va kiem tra cac khoa cau hinh can dung.
+
+        Tham so:
+            cau_hinh: doi tuong cau hinh da doc.
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu nhom nguon_api hoac khoa cua nguon.
+        """
         self._cau_hinh = cau_hinh
+        nguon_api = cau_hinh.lay("nguon_api")
+        if self.TEN_NGUON not in nguon_api:
+            raise LoiCauHinhError(f"cau_hinh.yaml thieu nguon_api.{self.TEN_NGUON}")
+        self._cfg: dict[str, Any] = nguon_api[self.TEN_NGUON]
+        thieu = [k for k in self.KHOA_BAT_BUOC if k not in self._cfg]
+        if thieu:
+            raise LoiCauHinhError(
+                f"cau_hinh.yaml, nguon_api.{self.TEN_NGUON} thieu khoa: {', '.join(thieu)}")
+
+    @property
+    def thu_muc_dem(self) -> Path:
+        """Thu muc bo dem cua nguon, nam trong data/raw."""
+        raw = Path(self._cau_hinh.lay("duong_dan")["thu_muc_raw"])
+        return raw / self._cfg["thu_muc_con"]
 
     @abstractmethod
     def thu_thap(self) -> list[Path]:
-        """Tai cac trang chua co trong bo dem."""
-        raise NotImplementedError
+        """Tai cac trang chua co trong bo dem.
+
+        Tra ve:
+            Danh sach tep bo dem (ca tep cu lan tep moi tai).
+
+        Ngoai le:
+            LoiKetNoiApiError: khi API loi sau nhieu lan thu.
+        """
 
     @staticmethod
     def tao_url(goc: str, tham_so: dict[str, Any]) -> str:
+        """Ghep duong dan goc va tham so truy van thanh mot URL.
+
+        Tham so:
+            goc: duong dan API khong kem tham so.
+            tham_so: cac cap khoa-gia tri truy van.
+
+        Tra ve:
+            URL day du.
+        """
         return f"{goc}?{urllib.parse.urlencode(tham_so, safe=',:')}"
 
     @staticmethod
     def ghi_json(tep: Path, du_lieu: Any) -> None:
-        tep.parent.mkdir(parents=True, exist_ok=True)
+        """Ghi JSON ra tep qua tep tam de khong de lai tep dang do.
 
+        Tham so:
+            tep: duong dan dich.
+            du_lieu: noi dung co the chuyen sang JSON.
+        """
+        tep.parent.mkdir(parents=True, exist_ok=True)
         tam = tep.with_suffix(".tmp")
-        tam.write_text(
-            json.dumps(du_lieu, ensure_ascii=False),
-            encoding="utf-8"
-        )
+        tam.write_text(json.dumps(du_lieu, ensure_ascii=False), encoding="utf-8")
         tam.replace(tep)
 
-    def goi_json(self, url: str) -> Any:
-        loi_cuoi: Exception | None = None
+    def goi_json(self, url: str, timeout: int = 60) -> Any:
+        """Goi GET toi URL, thu lai khi loi tam thoi.
 
+        Tham so:
+            url: dia chi can goi.
+            timeout: so giay cho moi lan goi.
+
+        Tra ve:
+            Noi dung JSON da parse.
+
+        Ngoai le:
+            LoiKetNoiApiError: khi loi 4xx (tru 429) hoac het so lan thu.
+        """
+        loi_cuoi: Exception | None = None
         for lan in range(self.SO_LAN_THU):
             try:
                 yeu_cau = urllib.request.Request(
-                    url,
-                    headers={
-                        "User-Agent": "cong-bo-oa-sinh-vien/1.0"
-                    }
-                )
-
-                with urllib.request.urlopen(
-                    yeu_cau, timeout=60
-                ) as phan_hoi:
+                    url, headers={"User-Agent": "cong-bo-oa-sinh-vien/1.0"})
+                with urllib.request.urlopen(yeu_cau, timeout=timeout) as phan_hoi:
                     return json.load(phan_hoi)
-
             except urllib.error.HTTPError as loi:
                 if 400 <= loi.code < 500 and loi.code != 429:
-                    raise LoiKetNoiApiError(
-                        f"API tra ve loi {loi.code}: {url}"
-                    ) from loi
-
+                    raise LoiKetNoiApiError(f"API tra ve loi {loi.code}: {url}") from loi
                 loi_cuoi = loi
-
-            except (
-                urllib.error.URLError,
-                TimeoutError,
-                json.JSONDecodeError
-            ) as loi:
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as loi:
                 loi_cuoi = loi
-
             time.sleep(2 ** lan)
-
         raise LoiKetNoiApiError(
-            f"Khong goi duoc API sau {self.SO_LAN_THU} lan: "
-            f"{url} ({loi_cuoi})"
-        )
+            f"Khong goi duoc API sau {self.SO_LAN_THU} lan: {url} ({loi_cuoi})")
+
+
+class ThuThapOpenAlex(ThuThapApi):
+    """Thu thap cac cong bo tu OpenAlex bang phan trang cursor, mot trang mot tep."""
+
+    TEN_NGUON = "openalex"
+    KHOA_BAT_BUOC = ("url", "filter", "select", "per_page", "so_trang_toi_da",
+                     "timeout_giay", "nghi_giua_cac_lan_goi_giay", "thu_muc_con",
+                     "mailto")
+
+    def _url_trang(self, con_tro: str) -> str:
+        """Dung URL cho mot trang, theo con tro cua trang truoc ("*" cho trang dau)."""
+        tham_so: dict[str, Any] = {
+            "filter": self._cfg["filter"],
+            "select": self._cfg["select"],
+            "per-page": self._cfg["per_page"],
+            "cursor": con_tro,
+            "mailto": self._cfg["mailto"],
+        }
+        khoa_api = self._cfg.get("api_key") or os.environ.get("OPENALEX_API_KEY")
+        if khoa_api:
+            tham_so["api_key"] = khoa_api
+        return self.tao_url(self._cfg["url"], tham_so)
+
+    def thu_thap(self) -> list[Path]:
+        """Tai cac trang chua co trong bo dem, dung khi het du lieu hoac het so trang.
+
+        Tra ve:
+            Danh sach tep bo dem theo thu tu trang.
+
+        Ngoai le:
+            LoiKetNoiApiError: khi API loi sau nhieu lan thu.
+            LoiDuLieuError: khi tep bo dem hong.
+        """
+        cfg = self._cfg
+        cac_tep: list[Path] = []
+        con_tro: str | None = "*"
+        for trang in range(1, cfg["so_trang_toi_da"] + 1):
+            tep = self.thu_muc_dem / f"trang{trang:03d}.json"
+            if tep.exists():
+                du_lieu = TienIchTepJson.doc_json(tep)
+            else:
+                du_lieu = self.goi_json(self._url_trang(con_tro), cfg["timeout_giay"])
+                self.ghi_json(tep, du_lieu)
+                LOG.info("Da tai %s", tep.name)
+                time.sleep(cfg["nghi_giua_cac_lan_goi_giay"])
+            cac_tep.append(tep)
+            con_tro = (du_lieu.get("meta") or {}).get("next_cursor")
+            if not con_tro or not du_lieu.get("results"):
+                break
+        LOG.info("OpenAlex: %d tep bo dem", len(cac_tep))
+        return cac_tep
+
 
 class ThuThapWorldBank(ThuThapApi):
-    """Thu thap cac chi so quoc gia va bang danh sach quoc gia."""
+    """Thu thap cac chi so quoc gia va bang danh sach quoc gia tu World Bank."""
 
-    def __init__(self, cau_hinh: CauHinhDuAn) -> None:
-        super().__init__(cau_hinh)
-        self._cfg = cau_hinh.lay("nguon_api")["worldbank"]
+    TEN_NGUON = "worldbank"
+    KHOA_BAT_BUOC = ("url", "format", "per_page", "timeout_giay",
+                     "nghi_giua_cac_lan_goi_giay", "khoang_nam", "thu_muc_con",
+                     "tep_quoc_gia", "chi_so")
 
-    @property
-    def thu_muc_dem(self) -> Path:
-        raw = Path(self._cau_hinh.lay("duong_dan")["raw"])
-        return raw / self._cfg["thu_muc_con"]
-
-    def _url_chi_so(
-        self,
-        ma_chi_so: str,
-        khoang_nam: str,
-        trang: int
-    ) -> str:
+    def _url_chi_so(self, ma_chi_so: str, trang: int) -> str:
+        """Dung URL cho mot trang cua mot chi so."""
         tham_so = {
-            "format": "json",
-            "date": khoang_nam,
-            "per_page": self._cfg["so_ban_ghi_moi_trang"],
+            "format": self._cfg["format"],
+            "date": self._cfg["khoang_nam"],
+            "per_page": self._cfg["per_page"],
             "page": trang,
         }
-
-        return self.tao_url(
-            f"{self._cfg['url']}/{ma_chi_so}",
-            tham_so
-        )
+        return self.tao_url(f"{self._cfg['url']}/all/indicator/{ma_chi_so}", tham_so)
 
     @staticmethod
     def so_trang(du_lieu: Any, nguon: str) -> int:
-        if (
-            not isinstance(du_lieu, list)
-            or len(du_lieu) < 2
-            or "pages" not in du_lieu[0]
-        ):
-            raise LoiDuLieuError(
-                f"Phan hoi World Bank khong dung khuon: {nguon}"
-            )
+        """Lay tong so trang tu phan meta cua phan hoi World Bank.
 
+        Tham so:
+            du_lieu: phan hoi JSON da parse.
+            nguon: ten tep hoac URL, dung trong thong bao loi.
+
+        Tra ve:
+            Tong so trang.
+
+        Ngoai le:
+            LoiDuLieuError: khi phan hoi khong dung khuon [meta, du_lieu].
+        """
+        if not isinstance(du_lieu, list) or len(du_lieu) < 2 or "pages" not in du_lieu[0]:
+            raise LoiDuLieuError(f"Phan hoi World Bank khong dung khuon: {nguon}")
         return int(du_lieu[0]["pages"])
 
     def _tai_quoc_gia(self) -> Path:
+        """Tai bang danh sach quoc gia vao data/external neu chua co."""
         tep = Path(self._cfg["tep_quoc_gia"])
-
         if not tep.exists():
-            url = self.tao_url(
-                self._cfg["url_quoc_gia"],
-                {"format": "json", "per_page": 400}
-            )
-
-            self.ghi_json(tep, self.goi_json(url))
-
+            url = self.tao_url(self._cfg["url"], {"format": self._cfg["format"],
+                                                  "per_page": self._cfg["per_page"]})
+            self.ghi_json(tep, self.goi_json(url, self._cfg["timeout_giay"]))
             LOG.info("Da tai bang quoc gia World Bank")
-
         return tep
 
     def thu_thap(self) -> list[Path]:
-        oa = self._cau_hinh.lay("nguon_api")["openalex"]
+        """Tai moi chi so, het cac trang, va bang danh sach quoc gia.
 
-        khoang_nam = (
-            f"{oa['nam_bat_dau']}:{oa['nam_ket_thuc']}"
-        )
+        Tra ve:
+            Danh sach tep bo dem cua cac chi so.
 
+        Ngoai le:
+            LoiKetNoiApiError: khi API loi sau nhieu lan thu.
+            LoiDuLieuError: khi phan hoi sai khuon.
+        """
         cac_tep: list[Path] = []
-
         for ten_chi_so, ma in self._cfg["chi_so"].items():
             trang, tong_trang = 1, 1
-
             while trang <= tong_trang:
-                tep = (
-                    self.thu_muc_dem
-                    / f"{ten_chi_so}_trang{trang:03d}.json"
-                )
-
+                tep = self.thu_muc_dem / f"{ten_chi_so}_trang{trang:03d}.json"
                 if tep.exists():
                     du_lieu = TienIchTepJson.doc_json(tep)
                 else:
-                    du_lieu = self.goi_json(
-                        self._url_chi_so(
-                            ma, khoang_nam, trang
-                        )
-                    )
-
+                    du_lieu = self.goi_json(self._url_chi_so(ma, trang),
+                                            self._cfg["timeout_giay"])
                     self.ghi_json(tep, du_lieu)
-
                     LOG.info("Da tai %s", tep.name)
-
-                    time.sleep(
-                        self._cfg["nghi_giua_cac_lan_goi_giay"]
-                    )
-
-                tong_trang = self.so_trang(
-                    du_lieu, tep.name
-                )
-
+                    time.sleep(self._cfg["nghi_giua_cac_lan_goi_giay"])
+                tong_trang = self.so_trang(du_lieu, tep.name)
                 cac_tep.append(tep)
                 trang += 1
-
         self._tai_quoc_gia()
-
-        LOG.info(
-            "World Bank: %d tep bo dem",
-            len(cac_tep)
-        )
-
+        LOG.info("World Bank: %d tep bo dem", len(cac_tep))
         return cac_tep
 
-class BoNapOpenAlex(TienIchTepJson, BoNapDuLieu):
-    """Doc cac trang JSON OpenAlex trong bo dem va tach moi cong bo."""
 
-    COT = [
-        "work_id",
-        "publication_year",
-        "publication_date",
-        "cited_by_count",
-        "is_oa",
-        "oa_status",
-        "country_code",
-    ]
+class BoNapOpenAlex(TienIchTepJson, BoNapDuLieu):
+    """Doc cac trang JSON OpenAlex trong bo dem va tach moi cong bo thanh cac
+    dong (cong bo, quoc gia cua tac gia)."""
+
+    COT = ["work_id", "publication_year", "publication_date", "cited_by_count",
+           "is_oa", "oa_status", "country_code"]
 
     @staticmethod
-    def lam_phang(
-        cong_bo: dict[str, Any]
-    ) -> list[dict[str, Any]]:
-        """Tach mot cong bo thanh cac dong theo quoc gia tac gia."""
+    def lam_phang(cong_bo: dict[str, Any]) -> list[dict[str, Any]]:
+        """Tach mot cong bo thanh cac dong, moi quoc gia cua moi tac gia mot dong.
 
+        Cong bo khong co quoc gia nao cho dung mot dong voi country_code la None.
+        Hai tac gia cung quoc gia cho hai dong giong nhau: viec bo dong lap
+        thuoc khau lam sach.
+
+        Tham so:
+            cong_bo: mot phan tu trong khoa results cua phan hoi OpenAlex.
+
+        Tra ve:
+            Danh sach dong da lam phang.
+        """
         mo = cong_bo.get("open_access") or {}
-
         goc = {
             "work_id": cong_bo.get("id"),
             "publication_year": cong_bo.get("publication_year"),
@@ -274,123 +345,83 @@ class BoNapOpenAlex(TienIchTepJson, BoNapDuLieu):
             "is_oa": mo.get("is_oa"),
             "oa_status": mo.get("oa_status"),
         }
-
         ma_quoc_gia: list[str | None] = []
-
         for tac_gia in cong_bo.get("authorships") or []:
-            ma_quoc_gia.extend(
-                tac_gia.get("countries") or []
-            )
-
+            ma_quoc_gia.extend(tac_gia.get("countries") or [])
         if not ma_quoc_gia:
             ma_quoc_gia = [None]
-
-        return [
-            {**goc, "country_code": ma}
-            for ma in ma_quoc_gia
-        ]
+        return [{**goc, "country_code": ma} for ma in ma_quoc_gia]
 
     def tai(self) -> pd.DataFrame:
-        """Doc cac trang OpenAlex va noi thanh mot bang."""
+        """Doc moi trang trong bo dem va noi cac dong lai thanh mot bang.
 
+        Tra ve:
+            Bang moi dong la mot cap (cong bo, quoc gia).
+
+        Ngoai le:
+            LoiDuLieuError: khi tep thieu hoac khong co khoa results.
+            DuLieuRongError: khi cac trang khong co cong bo nao.
+        """
         dong: list[dict[str, Any]] = []
         so_cong_bo = 0
-
-        cac_tep = self.liet_ke_tep(
-            self.duong_dan_cache,
-            "nam*_trang*.json"
-        )
-
+        cac_tep = self.liet_ke_tep(self.duong_dan_cache, "*trang*.json")
         for tep in cac_tep:
             noi_dung = self.doc_json(tep)
-
-            ket_qua = (
-                noi_dung.get("results")
-                if isinstance(noi_dung, dict)
-                else None
-            )
-
+            ket_qua = noi_dung.get("results") if isinstance(noi_dung, dict) else None
             if ket_qua is None:
-                raise LoiDuLieuError(
-                    f"Tep {tep.name} khong co khoa results"
-                )
-
+                raise LoiDuLieuError(f"Tep {tep.name} khong co khoa results")
             for cong_bo in ket_qua:
                 dong.extend(self.lam_phang(cong_bo))
-
             so_cong_bo += len(ket_qua)
+        LOG.info("OpenAlex: %d tep, %d cong bo, %d dong sau khi tach quoc gia",
+                 len(cac_tep), so_cong_bo, len(dong))
+        return self.thanh_bang(dong, self.COT, "openalex")
 
-        LOG.info(
-            "OpenAlex: %d tep, %d cong bo, "
-            "%d dong sau khi tach quoc gia",
-            len(cac_tep),
-            so_cong_bo,
-            len(dong)
-        )
-
-        return self.thanh_bang(
-            dong,
-            self.COT,
-            "openalex"
-        )
 
 class BoNapWorldBank(TienIchTepJson, BoNapDuLieu):
-    """Doc cac trang chi so World Bank va gop thanh mot bang."""
+    """Doc cac trang chi so World Bank trong bo dem va gop thanh mot dong
+    cho moi (quoc gia, nam), moi chi so mot cot."""
 
-    def __init__(
-        self,
-        duong_dan_cache: str | Path,
-        chi_so: list[str]
-    ) -> None:
+    def __init__(self, duong_dan_cache: str | Path, chi_so: list[str]) -> None:
+        """Khoi tao bo nap World Bank.
+
+        Tham so:
+            duong_dan_cache: thu muc chua cac tep <chi_so>_trang*.json.
+            chi_so: ten cac chi so, cung la ten cot dau ra.
+        """
         super().__init__(duong_dan_cache)
         self._chi_so = list(chi_so)
 
     def tai(self) -> pd.DataFrame:
-        """Doc cac chi so trong bo dem va gop theo quoc gia, nam."""
+        """Doc cac chi so trong bo dem va gop theo (quoc gia, nam).
 
-        gop: dict[
-            tuple[str | None, int],
-            dict[str, Any]
-        ] = {}
+        Nam duoc doi tu chuoi sang so nguyen vi day la khoa ghep voi OpenAlex.
+        Gia tri chi so giu nguyen, ke ca gia tri rong.
 
+        Tra ve:
+            Bang moi dong la mot cap (quoc gia, nam).
+
+        Ngoai le:
+            LoiDuLieuError: khi tep thieu, sai khuon hoac nam khong hop le.
+            DuLieuRongError: khi cac trang khong co muc nao.
+        """
+        gop: dict[tuple[str | None, int], dict[str, Any]] = {}
         for ten in self._chi_so:
-            cac_tep = self.liet_ke_tep(
-                self.duong_dan_cache,
-                f"{ten}_trang*.json"
-            )
-
-            for tep in cac_tep:
+            for tep in self.liet_ke_tep(self.duong_dan_cache, f"{ten}_trang*.json"):
                 noi_dung = self.doc_json(tep)
-
-                if (
-                    not isinstance(noi_dung, list)
-                    or len(noi_dung) < 2
-                ):
-                    raise LoiDuLieuError(
-                        f"Tep {tep.name} khong dung khuon World Bank"
-                    )
-
+                if not isinstance(noi_dung, list) or len(noi_dung) < 2:
+                    raise LoiDuLieuError(f"Tep {tep.name} khong dung khuon World Bank")
                 for muc in noi_dung[1] or []:
                     quoc_gia = muc.get("country") or {}
                     ma = quoc_gia.get("id")
-
                     try:
                         nam = int(muc.get("date"))
                     except (TypeError, ValueError) as loi:
                         raise LoiDuLieuError(
-                            f"Nam khong hop le trong {tep.name}: "
-                            f"{muc.get('date')!r}"
-                        ) from loi
-
-                    dong = gop.setdefault(
-                        (ma, nam),
-                        {
-                            "country_code": ma,
-                            "publication_year": nam,
-                            "ten_quoc_gia": quoc_gia.get("value"),
-                        }
-                    )
-
+                            f"Nam khong hop le trong {tep.name}: {muc.get('date')!r}") from loi
+                    dong = gop.setdefault((ma, nam), {
+                        "country_code": ma, "publication_year": nam,
+                        "ten_quoc_gia": quoc_gia.get("value")})
                     dong[ten] = muc.get("value")
 
         LOG.info(
@@ -564,4 +595,3 @@ def nap_du_lieu(
         cau_hinh,
         duong_dan
     ).nap()
-
