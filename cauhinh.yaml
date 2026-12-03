@@ -30,4 +30,8 @@ nguon_api:
     per_page: 400
     timeout_giay: 30
 
+nap:
+  khoa_ghep: [country_code, publication_year]
+
+
 
