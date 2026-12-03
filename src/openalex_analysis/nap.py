@@ -411,4 +411,157 @@ class BoNapWorldBank(TienIchTepJson, BoNapDuLieu):
             "worldbank"
         )
 
-    
+class BoGhepNguon:
+    """Chua nhieu bo nap va ghep du lieu theo khoa chung."""
+
+    def __init__(
+        self,
+        nguon: list[BoNapDuLieu],
+        khoa_ghep: list[str]
+    ) -> None:
+        if len(nguon) < 2:
+            raise LoiDuLieuError(
+                "Can it nhat hai nguon de ghep thanh mot bang"
+            )
+
+        self._nguon = list(nguon)
+        self._khoa = list(khoa_ghep)
+
+    @classmethod
+    def tu_cau_hinh(
+        cls,
+        cau_hinh: CauHinhDuAn,
+        thu_muc_raw: str | Path
+    ) -> BoGhepNguon:
+        """Dung bo ghep OpenAlex va World Bank tu cau hinh."""
+
+        goc = Path(thu_muc_raw)
+
+        nguon_api = cau_hinh.lay("nguon_api")
+        oa = nguon_api["openalex"]
+        wb = nguon_api["worldbank"]
+
+        nguon: list[BoNapDuLieu] = [
+            BoNapOpenAlex(
+                goc / oa["thu_muc_con"]
+            ),
+            BoNapWorldBank(
+                goc / wb["thu_muc_con"],
+                list(wb["chi_so"])
+            ),
+        ]
+
+        return cls(
+            nguon,
+            list(cau_hinh.lay("nap")["khoa_ghep"])
+        )
+
+    @property
+    def khoa_ghep(self) -> list[str]:
+        return list(self._khoa)
+
+    def __len__(self) -> int:
+        return len(self._nguon)
+
+    def __getitem__(self, vi_tri: int) -> BoNapDuLieu:
+        return self._nguon[vi_tri]
+
+    def nap(self) -> pd.DataFrame:
+        """Nap moi nguon va ghep lan luot vao bang nguon dau."""
+
+        bang = self._nguon[0].tai()
+
+        for nguon in self._nguon[1:]:
+            bang = self._ghep(
+                bang,
+                nguon.tai(),
+                type(nguon).__name__
+            )
+
+        return bang
+
+    def _ghep(
+        self,
+        trai: pd.DataFrame,
+        phai: pd.DataFrame,
+        ten_phai: str
+    ) -> pd.DataFrame:
+        """Ghep trai voi phai bang khoa va kiem tra tinh duy nhat."""
+
+        thieu = [
+            k for k in self._khoa
+            if k not in trai.columns or k not in phai.columns
+        ]
+
+        if thieu:
+            raise ThieuCotError(
+                f"Thieu cot khoa ghep: {', '.join(thieu)}"
+            )
+
+        try:
+            ket_qua = trai.merge(
+                phai,
+                on=self._khoa,
+                how="left",
+                validate="many_to_one",
+                indicator=True
+            )
+
+        except pd.errors.MergeError as loi:
+            raise LoiDuLieuError(
+                f"Khoa ghep {self._khoa} khong duy nhat "
+                f"o nguon {ten_phai}: {loi}"
+            ) from loi
+
+        khong_khop = ket_qua["_merge"] == "left_only"
+
+        khong_co_ma = int(
+            trai[self._khoa[0]].isna().sum()
+        )
+
+        ma_la = (
+            ket_qua.loc[khong_khop, self._khoa[0]]
+            .dropna()
+            .unique()
+        )
+
+        LOG.info(
+            "Ghep %s: trai %d dong, phai %d dong, ket qua %d dong",
+            ten_phai,
+            len(trai),
+            len(phai),
+            len(ket_qua)
+        )
+
+        LOG.info(
+            "Ghep %s: %d dong khong khop, trong do %d dong "
+            "khong co %s; %d ma khong khop, vi du %s",
+            ten_phai,
+            int(khong_khop.sum()),
+            khong_co_ma,
+            self._khoa[0],
+            len(ma_la),
+            list(ma_la[:10])
+        )
+
+        return ket_qua.drop(columns="_merge")
+
+TEP_CAU_HINH_MAC_DINH = (
+    Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
+)
+
+
+def nap_du_lieu(
+    duong_dan: str | Path
+) -> pd.DataFrame:
+    """Nap cac nguon trong thu muc du lieu thanh mot bang da ghep."""
+
+    cau_hinh = CauHinhDuAn(
+        TEP_CAU_HINH_MAC_DINH
+    )
+
+    return BoGhepNguon.tu_cau_hinh(
+        cau_hinh,
+        duong_dan
+    ).nap()
+
