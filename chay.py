@@ -16,6 +16,12 @@ if TYPE_CHECKING:
 THU_TU = ["nap", "lam-sach", "phan-tich", "bieu-do"]
 LOG = logging.getLogger("chay")
 
+KHOA_DUONG_DAN = ("thu_muc_raw", "thu_muc_external", "thu_muc_interim",
+                  "thu_muc_processed", "thu_muc_hinh", "thu_muc_bang",
+                  "interim_merged", "nhat_ky", "tom_tat")
+THU_MUC_DAU_RA = ("thu_muc_raw", "thu_muc_external", "thu_muc_interim",
+                  "thu_muc_processed", "thu_muc_hinh", "thu_muc_bang")
+
 
 def doc_tham_so(argv: list[str] | None = None) -> argparse.Namespace:
     """Doc tham so dong lenh.
@@ -46,6 +52,22 @@ def cai_nhat_ky(tep_log: Path, ghi_de: bool) -> None:
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 
+def kiem_tra_duong_dan(cau_hinh: CauHinhDuAn) -> None:
+    """Kiem tra nhom duong_dan co du cac khoa can dung.
+
+    Tham so:
+        cau_hinh: doi tuong cau hinh da doc.
+
+    Ngoai le:
+        LoiCauHinhError: khi nhom duong_dan thieu khoa, kem ten cac khoa thieu.
+    """
+    from openalex_analysis.lop_co_so import LoiCauHinhError
+
+    thieu = [k for k in KHOA_DUONG_DAN if k not in cau_hinh.lay("duong_dan")]
+    if thieu:
+        raise LoiCauHinhError(f"cau_hinh.yaml, nhom duong_dan thieu khoa: {', '.join(thieu)}")
+
+
 def tao_thu_muc_dau_ra(cau_hinh: CauHinhDuAn) -> None:
     """Tao cac thu muc du lieu va ket qua neu chua co.
 
@@ -53,12 +75,12 @@ def tao_thu_muc_dau_ra(cau_hinh: CauHinhDuAn) -> None:
         cau_hinh: doi tuong cau hinh da doc.
     """
     duong_dan = cau_hinh.lay("duong_dan")
-    for ten in ("raw", "external", "interim", "processed", "hinh", "bang"):
+    for ten in THU_MUC_DAU_RA:
         Path(duong_dan[ten]).mkdir(parents=True, exist_ok=True)
 
 
 def giai_doan_nap(cau_hinh: CauHinhDuAn) -> None:
-    """Thu thap du lieu con thieu vao data/raw, nap, ghep va luu bang tho vao interim.
+    """Thu thap du lieu con thieu vao data/raw, nap, ghep va luu bang hop nhat vao interim.
 
     Tham so:
         cau_hinh: doi tuong cau hinh da doc.
@@ -70,9 +92,10 @@ def giai_doan_nap(cau_hinh: CauHinhDuAn) -> None:
     duong_dan = cau_hinh.lay("duong_dan")
     ThuThapOpenAlex(cau_hinh).thu_thap()
     ThuThapWorldBank(cau_hinh).thu_thap()
-    bang = nap_du_lieu(duong_dan["raw"])
-    bang.to_pickle(Path(duong_dan["interim"]) / "bang_tho.pkl")
-    LOG.info("Nap xong: %d dong, %d cot", len(bang), bang.shape[1])
+    bang = nap_du_lieu(duong_dan["thu_muc_raw"])
+    bang.to_csv(duong_dan["interim_merged"], index=False, encoding="utf-8")
+    LOG.info("Nap xong: %d dong, %d cot, da luu %s",
+             len(bang), bang.shape[1], duong_dan["interim_merged"])
 
 
 CAC_GIAI_DOAN = {"nap": giai_doan_nap}
@@ -96,6 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         cau_hinh = CauHinhDuAn(goc / args.cau_hinh)
         os.chdir(goc)   # moi duong dan trong cau_hinh.yaml tinh tu thu muc goc kho
+        kiem_tra_duong_dan(cau_hinh)
         cai_nhat_ky(Path(cau_hinh.lay("duong_dan")["nhat_ky"]),
                     ghi_de=args.giai_doan == "tat-ca")
         for ten in (THU_TU if args.giai_doan == "tat-ca" else [args.giai_doan]):

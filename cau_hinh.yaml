@@ -5,14 +5,16 @@ du_an:
   seed: 20262
 
 duong_dan:
-  raw_works: "data/raw/openalex_works.json"
-  raw_countries: "data/raw/worldbank_countries.json"
-  interim_merged: "data/interim/du_lieu_hop_nhat.csv"
-  processed: "data/processed/du_lieu_sach.csv"
-  thu_muc_hinh: "ket_qua/hinh"
-  thu_muc_bang: "ket_qua/bang"
-  tom_tat: "ket_qua/tom_tat.json"
-  nhat_ky: "ket_qua/nhat_ky.log"
+  thu_muc_raw: data/raw
+  thu_muc_external: data/external
+  thu_muc_interim: data/interim
+  thu_muc_processed: data/processed
+  thu_muc_hinh: ket_qua/hinh
+  thu_muc_bang: ket_qua/bang
+  interim_merged: data/interim/du_lieu_hop_nhat.csv
+  processed: data/processed/du_lieu_sach.csv
+  tom_tat: ket_qua/tom_tat.json
+  nhat_ky: ket_qua/nhat_ky.log
 
 nguon_api:
   openalex:
@@ -22,13 +24,22 @@ nguon_api:
     per_page: 200
     so_trang_toi_da: 110
     timeout_giay: 30
+    nghi_giua_cac_lan_goi_giay: 0.2
+    thu_muc_con: openalex
     mailto: "sinhvien@student.hcmus.edu.vn"
-    api_key:   # Dien api_key OpenAlex neu co; de trong se dung bien moi truong OPENALEX_API_KEY hoac nguon du phong
+    api_key: bnTvomud75NJY93ZWooJeJ
   worldbank:
     url: "https://api.worldbank.org/v2/country"
     format: "json"
     per_page: 400
     timeout_giay: 30
+    nghi_giua_cac_lan_goi_giay: 0.2
+    khoang_nam: "2020:2025"
+    thu_muc_con: worldbank
+    tep_quoc_gia: data/external/worldbank_quoc_gia.json
+    chi_so:
+      dan_so: SP.POP.TOTL
+      gdp_dau_nguoi: NY.GDP.PCAP.CD
 
 nap:
   khoa_ghep: [country_code, publication_year]
