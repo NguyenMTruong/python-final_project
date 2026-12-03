@@ -7,8 +7,8 @@ import json
 import pytest
 
 from openalex_analysis import nap_du_lieu
-from openalex_analysis.lop_co_so import LoiDuLieuError, DuLieuRongError
-from openalex_analysis.nap import BoNapOpenAlex, BoNapWorldBank
+from openalex_analysis.lop_co_so import LoiDuLieuError, DuLieuRongError, BoNapDuLieu, ThieuCotError
+from openalex_analysis.nap import BoNapOpenAlex, BoNapWorldBank, BoGhepNguon
 
 MAU = Path(__file__).parent / "du_lieu_mau"
 CHI_SO = ["dan_so", "gdp_dau_nguoi"]
@@ -106,3 +106,54 @@ def test_bo_nap_worldbank_nam_khong_hop_le(tmp_path):
 
     with pytest.raises(LoiDuLieuError):
         BoNapWorldBank(tmp_path, ["dan_so"]).tai()
+
+class BoNapGia(BoNapDuLieu):
+    """Bo nap gia tra ve cac dong cho truoc, dung de thu BoGhepNguon."""
+
+    def __init__(self, dong, cot):
+        super().__init__(MAU)
+        self._dong = dong
+        self._cot = cot
+
+    def tai(self):
+        import pandas as pd
+
+        return pd.DataFrame(self._dong, columns=self._cot)
+
+def test_bo_ghep_nguon_khoa_ben_phai_trung():
+    trai = BoNapGia(
+        [{"k": 1, "x": 1}],
+        ["k", "x"]
+    )
+
+    phai = BoNapGia(
+        [
+            {"k": 1, "y": 1},
+            {"k": 1, "y": 2}
+        ],
+        ["k", "y"]
+    )
+
+    with pytest.raises(LoiDuLieuError):
+        BoGhepNguon([trai, phai], ["k"]).nap()
+
+def test_bo_ghep_nguon_thieu_cot_khoa():
+    trai = BoNapGia(
+        [{"k": 1}],
+        ["k"]
+    )
+
+    phai = BoNapGia(
+        [{"z": 1}],
+        ["z"]
+    )
+
+    with pytest.raises(ThieuCotError):
+        BoGhepNguon([trai, phai], ["k"]).nap()
+
+def test_bo_ghep_nguon_it_hon_hai_nguon():
+    with pytest.raises(LoiDuLieuError):
+        BoGhepNguon(
+            [BoNapGia([{"k": 1}], ["k"])],
+            ["k"]
+        )
