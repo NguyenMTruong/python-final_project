@@ -208,3 +208,112 @@ class ThuThapOpenAlex(ThuThapApi):
         )
 
         return cac_tep
+
+class ThuThapWorldBank(ThuThapApi):
+    """Thu thap cac chi so quoc gia va bang danh sach quoc gia."""
+
+    def __init__(self, cau_hinh: CauHinhDuAn) -> None:
+        super().__init__(cau_hinh)
+        self._cfg = cau_hinh.lay("nguon_api")["worldbank"]
+
+    @property
+    def thu_muc_dem(self) -> Path:
+        raw = Path(self._cau_hinh.lay("duong_dan")["raw"])
+        return raw / self._cfg["thu_muc_con"]
+
+    def _url_chi_so(
+        self,
+        ma_chi_so: str,
+        khoang_nam: str,
+        trang: int
+    ) -> str:
+        tham_so = {
+            "format": "json",
+            "date": khoang_nam,
+            "per_page": self._cfg["so_ban_ghi_moi_trang"],
+            "page": trang,
+        }
+
+        return self.tao_url(
+            f"{self._cfg['url']}/{ma_chi_so}",
+            tham_so
+        )
+
+    @staticmethod
+    def so_trang(du_lieu: Any, nguon: str) -> int:
+        if (
+            not isinstance(du_lieu, list)
+            or len(du_lieu) < 2
+            or "pages" not in du_lieu[0]
+        ):
+            raise LoiDuLieuError(
+                f"Phan hoi World Bank khong dung khuon: {nguon}"
+            )
+
+        return int(du_lieu[0]["pages"])
+
+    def _tai_quoc_gia(self) -> Path:
+        tep = Path(self._cfg["tep_quoc_gia"])
+
+        if not tep.exists():
+            url = self.tao_url(
+                self._cfg["url_quoc_gia"],
+                {"format": "json", "per_page": 400}
+            )
+
+            self.ghi_json(tep, self.goi_json(url))
+
+            LOG.info("Da tai bang quoc gia World Bank")
+
+        return tep
+
+    def thu_thap(self) -> list[Path]:
+        oa = self._cau_hinh.lay("nguon_api")["openalex"]
+
+        khoang_nam = (
+            f"{oa['nam_bat_dau']}:{oa['nam_ket_thuc']}"
+        )
+
+        cac_tep: list[Path] = []
+
+        for ten_chi_so, ma in self._cfg["chi_so"].items():
+            trang, tong_trang = 1, 1
+
+            while trang <= tong_trang:
+                tep = (
+                    self.thu_muc_dem
+                    / f"{ten_chi_so}_trang{trang:03d}.json"
+                )
+
+                if tep.exists():
+                    du_lieu = TienIchTepJson.doc_json(tep)
+                else:
+                    du_lieu = self.goi_json(
+                        self._url_chi_so(
+                            ma, khoang_nam, trang
+                        )
+                    )
+
+                    self.ghi_json(tep, du_lieu)
+
+                    LOG.info("Da tai %s", tep.name)
+
+                    time.sleep(
+                        self._cfg["nghi_giua_cac_lan_goi_giay"]
+                    )
+
+                tong_trang = self.so_trang(
+                    du_lieu, tep.name
+                )
+
+                cac_tep.append(tep)
+                trang += 1
+
+        self._tai_quoc_gia()
+
+        LOG.info(
+            "World Bank: %d tep bo dem",
+            len(cac_tep)
+        )
+
+        return cac_tep
