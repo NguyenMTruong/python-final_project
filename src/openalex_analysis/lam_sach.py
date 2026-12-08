@@ -1,0 +1,243 @@
+"""Lam sach bang hop nhat OpenAlex + World Bank: suy quoc gia, bo trung, xu ly thieu."""
+
+from __future__ import annotations
+
+import logging
+import re
+
+import pandas as pd
+
+from .cau_hinh import CauHinhDuAn
+from .lop_co_so import DuLieuRongError, ThieuCotError
+from .nap import TEP_CAU_HINH_MAC_DINH
+
+LOG = logging.getLogger(__name__)
+
+
+class ChuanHoaQuocGia:
+    """Doi chuoi dia chi tu do (vi du "MIT, Cambridge, USA") thanh ma quoc gia ISO2."""
+
+    def __init__(self, bang_tra: dict[str, str]) -> None:
+        """Khoi tao bo chuan hoa tu bang tra ten -> ma.
+
+        Tham so:
+            bang_tra: tu dien ten quoc gia (moi cach viet) -> ma ISO2.
+        """
+        self._bang_tra = {self.chuan_hoa_chuoi(ten): ma for ten, ma in bang_tra.items()}
+
+    @classmethod
+    def tu_du_lieu(cls, df: pd.DataFrame, bi_danh: dict[str, str]) -> ChuanHoaQuocGia:
+        """Dung bang tra tu cap (ten_quoc_gia, country_code) co san trong bang va bi danh.
+
+        Tham so:
+            df: bang hop nhat, co cot country_code va ten_quoc_gia.
+            bi_danh: cac cach viet khac ten chinh thuc, lay tu cau_hinh.yaml.
+
+        Tra ve:
+            Bo chuan hoa quoc gia.
+        """
+        cap = df.dropna(subset=["country_code", "ten_quoc_gia"])
+        bang_tra = dict(zip(cap["ten_quoc_gia"], cap["country_code"]))
+        bang_tra.update(bi_danh)
+        return cls(bang_tra)
+
+    @staticmethod
+    def chuan_hoa_chuoi(chuoi: str) -> str:
+        """Dua chuoi ve dang so sanh duoc: chu thuong, bo chu so, bo dau cham va khoang trang thua.
+
+        Tham so:
+            chuoi: chuoi can chuan hoa, vi du " U.S.A. 02139".
+
+        Tra ve:
+            Chuoi da chuan hoa, vi du "u.s.a".
+        """
+        chuoi = re.sub(r"\d+", " ", chuoi.lower())
+        return re.sub(r"\s+", " ", chuoi).strip(" .")
+
+    def suy_ma(self, chuoi_dia_chi: str) -> str | None:
+        """Suy ma quoc gia tu phan sau dau phay cuoi cua moi dia chi.
+
+        Tham so:
+            chuoi_dia_chi: mot hoac nhieu dia chi noi bang " | ".
+
+        Tra ve:
+            Ma ISO2 cua dia chi dau tien suy duoc, hoac None neu khong suy duoc.
+        """
+        for dia_chi in chuoi_dia_chi.split(" | "):
+            phan_cuoi = self.chuan_hoa_chuoi(dia_chi.split(",")[-1])
+            if phan_cuoi in self._bang_tra:
+                return self._bang_tra[phan_cuoi]
+        return None
+
+    def __len__(self) -> int:
+        """So cach viet trong bang tra, dung khi ghi nhat ky."""
+        return len(self._bang_tra)
+
+
+class BoLamSach:
+    """Chay cac buoc lam sach theo thu tu co dinh tren mot ban sao cua bang."""
+
+    COT_BAT_BUOC = ["work_id", "publication_year", "publication_date",
+                    "country_code", "chuoi_dia_chi", "ten_quoc_gia"]
+    COT_KHONG_DUOC_RONG = ["work_id", "publication_year"]
+
+    def __init__(self, bi_danh: dict[str, str], khoa_ghep: list[str],
+                 cot_world_bank: list[str]) -> None:
+        """Khoi tao bo lam sach.
+
+        Tham so:
+            bi_danh: bang bi danh quoc gia (cach viet -> ma ISO2).
+            khoa_ghep: khoa (quoc gia, nam) da dung de ghep World Bank.
+            cot_world_bank: cac cot lay tu World Bank can dien lai sau khi suy quoc gia.
+        """
+        self._bi_danh = dict(bi_danh)
+        self._khoa_ghep = list(khoa_ghep)
+        self._cot_world_bank = list(cot_world_bank)
+
+    @classmethod
+    def tu_cau_hinh(cls, cau_hinh: CauHinhDuAn) -> BoLamSach:
+        """Dung bo lam sach tu cac khoa lam_sach, nap va nguon_api cua cau hinh.
+
+        Tham so:
+            cau_hinh: doi tuong cau hinh da doc.
+
+        Tra ve:
+            Bo lam sach.
+        """
+        chi_so = list(cau_hinh.lay("nguon_api")["worldbank"]["chi_so"])
+        return cls(cau_hinh.lay("lam_sach")["bi_danh_quoc_gia"],
+                   cau_hinh.lay("nap")["khoa_ghep"],
+                   ["ten_quoc_gia", *chi_so])
+
+    @property
+    def khoa_trung(self) -> list[str]:
+        """Khoa xac dinh ban ghi trung: mot cong bo chi tinh mot lan cho moi quoc gia."""
+        return ["work_id", "country_code"]
+
+    def kiem_tra(self, df: pd.DataFrame) -> None:
+        """Kiem tra bang dau vao truoc khi lam sach.
+
+        Tham so:
+            df: bang hop nhat tu nap_du_lieu.
+
+        Ngoai le:
+            DuLieuRongError: khi bang rong hoac mot cot khong duoc rong lai toan gia tri thieu.
+            ThieuCotError: khi thieu cot bat buoc.
+        """
+        if df.empty:
+            raise DuLieuRongError("Bang dau vao cua lam_sach khong co dong nao")
+        thieu = [c for c in self.COT_BAT_BUOC + self._cot_world_bank if c not in df.columns]
+        if thieu:
+            raise ThieuCotError(f"Bang dau vao cua lam_sach thieu cot: {', '.join(thieu)}")
+        rong = [c for c in self.COT_KHONG_DUOC_RONG if df[c].isna().all()]
+        if rong:
+            raise DuLieuRongError(f"Cot toan gia tri thieu: {', '.join(rong)}")
+
+    def suy_quoc_gia(self, df: pd.DataFrame) -> pd.Series:
+        """Tra ve cot country_code moi: giu ma co san, dong thieu ma thi suy tu chuoi dia chi.
+
+        Tham so:
+            df: bang hop nhat (khong bi sua).
+
+        Tra ve:
+            Cot country_code sau khi suy, cung index voi df.
+        """
+        chuan_hoa = ChuanHoaQuocGia.tu_du_lieu(df, self._bi_danh)
+        can_suy = df["country_code"].isna() & df["chuoi_dia_chi"].notna()
+        ma_suy = df.loc[can_suy, "chuoi_dia_chi"].map(chuan_hoa.suy_ma)
+        LOG.info("Suy quoc gia: bang tra %d cach viet, %d/%d dong suy duoc",
+                 len(chuan_hoa), ma_suy.notna().sum(), int(can_suy.sum()))
+        return df["country_code"].fillna(ma_suy)
+
+    def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Lam sach bang theo 5 buoc, khong sua bang dau vao va giu nguyen index.
+
+        1. Danh muc: suy country_code tu chuoi_dia_chi cho dong thieu ma.
+        2. Dien lai cac cot World Bank cho dong vua co ma, lay tu dong khac cung (quoc gia, nam).
+        3. Gia tri thieu: bo dong van khong co country_code (khong dong gop vao so sanh quoc gia).
+        4. Ban ghi trung: bo trung theo (work_id, country_code), giu dong dau.
+        5. Kieu du lieu: publication_date chuyen sang kieu ngay; ngay hong thanh NaT.
+
+        Tham so:
+            df: bang hop nhat tu nap_du_lieu.
+
+        Tra ve:
+            Bang moi da lam sach.
+
+        Ngoai le:
+            DuLieuRongError: khi bang rong hoac cot bat buoc toan gia tri thieu.
+            ThieuCotError: khi thieu cot bat buoc.
+        """
+        self.kiem_tra(df)
+        bang = df.copy()
+        so_dong_vao = len(bang)
+
+        bang["country_code"] = self.suy_quoc_gia(bang)
+
+        for cot in self._cot_world_bank:
+            bang[cot] = bang[cot].fillna(bang.groupby(self._khoa_ghep)[cot].transform("first"))
+
+        khong_ma = bang["country_code"].isna()
+        bang = bang[~khong_ma]
+        LOG.info("Gia tri thieu: bo %d dong khong co country_code", int(khong_ma.sum()))
+
+        trung = bang.duplicated(self.khoa_trung)
+        bang = bang[~trung]
+        LOG.info("Ban ghi trung: bo %d dong trung theo %s", int(trung.sum()), self.khoa_trung)
+
+        bang["publication_date"] = pd.to_datetime(bang["publication_date"], errors="coerce")
+
+        LOG.info("Lam sach: vao %d dong, ra %d dong, bo %d dong",
+                 so_dong_vao, len(bang), so_dong_vao - len(bang))
+        return bang
+
+    def thong_ke(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
+        """Dem so dong/o da xu ly o tung khuyet tat.
+
+        Tham so:
+            truoc: bang truoc khi lam sach.
+            sau: bang tra ve tu lam_sach(truoc).
+
+        Tra ve:
+            Tu dien bon khoa gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa.
+        """
+        ma_moi = self.suy_quoc_gia(truoc)
+        danh_muc = int((truoc["country_code"].isna() & ma_moi.notna()).sum())
+        gia_tri_thieu = int(ma_moi.isna().sum())
+        ngay_hong = (sau["publication_date"].isna().sum()
+                     - truoc.loc[sau.index, "publication_date"].isna().sum())
+        return {
+            "gia_tri_thieu": gia_tri_thieu,
+            "ban_ghi_trung": len(truoc) - gia_tri_thieu - len(sau),
+            "kieu_sai": int(ngay_hong),
+            "danh_muc_chuan_hoa": danh_muc,
+        }
+
+
+def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
+    """Lam sach bang hop nhat tu nap_du_lieu.
+
+    Tham so:
+        df: bang hop nhat, khong bi sua.
+
+    Tra ve:
+        Bang moi da lam sach, giu index cua df.
+
+    Ngoai le:
+        DuLieuRongError: khi bang rong hoac cot bat buoc toan gia tri thieu.
+        ThieuCotError: khi thieu cot bat buoc.
+    """
+    return BoLamSach.tu_cau_hinh(CauHinhDuAn(TEP_CAU_HINH_MAC_DINH)).lam_sach(df)
+
+
+def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
+    """Dem so dong/o da xu ly o moi khuyet tat.
+
+    Tham so:
+        truoc: bang truoc khi lam sach.
+        sau: bang tra ve tu lam_sach(truoc).
+
+    Tra ve:
+        Tu dien bon khoa gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa.
+    """
+    return BoLamSach.tu_cau_hinh(CauHinhDuAn(TEP_CAU_HINH_MAC_DINH)).thong_ke(truoc, sau)
