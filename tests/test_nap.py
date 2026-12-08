@@ -55,6 +55,23 @@ def test_bo_nap_openalex_lam_phang_giu_dong_lap():
 
     assert len(BoNapOpenAlex.lam_phang(cong_bo)) == 2
 
+def test_bo_nap_openalex_lam_phang_giu_tac_gia_khong_quoc_gia():
+    cong_bo = {
+        "id": "W2",
+        "authorships": [
+            {"countries": ["VN"], "raw_affiliation_strings": ["HCMUS, Vietnam"]},
+            {"countries": [], "raw_affiliation_strings": ["Univ. A, USA", "Lab B"]},
+            {"countries": [], "raw_affiliation_strings": []}
+        ]
+    }
+
+    dong = BoNapOpenAlex.lam_phang(cong_bo)
+
+    assert [d["country_code"] for d in dong] == ["VN", None, None]
+    assert [d["chuoi_dia_chi"] for d in dong] == [
+        "HCMUS, Vietnam", "Univ. A, USA | Lab B", None
+    ]
+
 def test_bo_nap_openalex_tep_thieu_khoa_results(tmp_path):
     (tmp_path / "nam2020_trang001.json").write_text(
         '{"meta": {}}',
