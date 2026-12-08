@@ -320,15 +320,17 @@ class BoNapOpenAlex(TienIchTepJson, BoNapDuLieu):
     dong (cong bo, quoc gia cua tac gia)."""
 
     COT = ["work_id", "publication_year", "publication_date", "cited_by_count",
-           "is_oa", "oa_status", "country_code"]
+           "is_oa", "oa_status", "country_code", "chuoi_dia_chi"]
 
     @staticmethod
     def lam_phang(cong_bo: dict[str, Any]) -> list[dict[str, Any]]:
         """Tach mot cong bo thanh cac dong, moi quoc gia cua moi tac gia mot dong.
 
-        Cong bo khong co quoc gia nao cho dung mot dong voi country_code la None.
-        Hai tac gia cung quoc gia cho hai dong giong nhau: viec bo dong lap
-        thuoc khau lam sach.
+        Tac gia khong co quoc gia van cho mot dong voi country_code la None.
+        Cot chuoi_dia_chi giu nguyen raw_affiliation_strings (noi bang " | ")
+        de khau lam sach suy quoc gia. Cong bo khong co tac gia nao cho mot
+        dong voi ca hai cot la None. Bo dong lap va suy quoc gia thuoc khau
+        lam sach.
 
         Tham so:
             cong_bo: mot phan tu trong khoa results cua phan hoi OpenAlex.
@@ -345,12 +347,12 @@ class BoNapOpenAlex(TienIchTepJson, BoNapDuLieu):
             "is_oa": mo.get("is_oa"),
             "oa_status": mo.get("oa_status"),
         }
-        ma_quoc_gia: list[str | None] = []
+        dong: list[dict[str, Any]] = []
         for tac_gia in cong_bo.get("authorships") or []:
-            ma_quoc_gia.extend(tac_gia.get("countries") or [])
-        if not ma_quoc_gia:
-            ma_quoc_gia = [None]
-        return [{**goc, "country_code": ma} for ma in ma_quoc_gia]
+            tho = " | ".join(tac_gia.get("raw_affiliation_strings") or []) or None
+            for ma in tac_gia.get("countries") or [None]:
+                dong.append({**goc, "country_code": ma, "chuoi_dia_chi": tho})
+        return dong or [{**goc, "country_code": None, "chuoi_dia_chi": None}]
 
     def tai(self) -> pd.DataFrame:
         """Doc moi trang trong bo dem va noi cac dong lai thanh mot bang.
