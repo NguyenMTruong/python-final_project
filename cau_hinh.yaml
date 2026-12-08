@@ -44,9 +44,35 @@ nguon_api:
 nap:
   khoa_ghep: [country_code, publication_year]
 
-
-nap:
-  khoa_ghep: [country_code, publication_year]
-
-
-
+lam_sach:
+  # cac cach viet quoc gia khac ten chinh thuc cua World Bank (chu thuong, khong dau cham cuoi)
+  bi_danh_quoc_gia:
+    usa: US
+    us: US
+    u.s.a: US
+    u.s: US
+    united states of america: US
+    uk: GB
+    u.k: GB
+    england: GB
+    scotland: GB
+    wales: GB
+    northern ireland: GB
+    the netherlands: NL
+    korea: KR
+    south korea: KR
+    republic of korea: KR
+    russia: RU
+    iran: IR
+    egypt: EG
+    vietnam: VN
+    turkey: TR
+    czech republic: CZ
+    slovakia: SK
+    hong kong: HK
+    hong kong sar: HK
+    macau: MO
+    taiwan: TW
+    p.r. china: CN
+    pr china: CN
+    people's republic of china: CN
