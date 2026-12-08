@@ -1,0 +1,11 @@
+work_id,publication_year,publication_date,cited_by_count,is_oa,oa_status,country_code,chuoi_dia_chi,ten_quoc_gia,dan_so,gdp_dau_nguoi
+W1,2021,2021-03-01,10,True,gold,US,"MIT, Cambridge, USA",United States,330,70
+W1,2021,2021-03-01,10,True,gold,US,"Harvard, Boston, USA",United States,330,70
+W1,2021,2021-03-01,10,True,gold,,"Univ. of Tokyo, Tokyo 113-8656, Japan",,,
+W1,2021,2021-03-01,10,True,gold,,"Stanford, CA, U.S.A.",,,
+W2,2021,2021-05-02,5,False,closed,JP,"Kyoto Univ, Japan",Japan,125,40
+W2,2021,2021-05-02,5,False,closed,,Rai,,,
+W2,2021,2021-05-02,5,False,closed,,,,,
+W3,2022,2022-01-10,1,True,green,VN,"HCMUS, Viet Nam",Viet Nam,100,4
+W3,2022,khong-phai-ngay,1,True,green,NA,"UNAM, Windhoek, Namibia",Namibia,3,4
+W4,2022,2022-02-02,0,False,closed,,"Lab, Hanoi, Vietnam",,,
