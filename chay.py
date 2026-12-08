@@ -18,7 +18,7 @@ LOG = logging.getLogger("chay")
 
 KHOA_DUONG_DAN = ("thu_muc_raw", "thu_muc_external", "thu_muc_interim",
                   "thu_muc_processed", "thu_muc_hinh", "thu_muc_bang",
-                  "interim_merged", "nhat_ky", "tom_tat")
+                  "interim_merged", "processed", "nhat_ky", "tom_tat")
 THU_MUC_DAU_RA = ("thu_muc_raw", "thu_muc_external", "thu_muc_interim",
                   "thu_muc_processed", "thu_muc_hinh", "thu_muc_bang")
 
@@ -94,7 +94,38 @@ def giai_doan_nap(cau_hinh: CauHinhDuAn) -> None:
     LOG.info("Nap xong: %d dong, %d cot, da luu %s",
              len(bang), bang.shape[1], duong_dan["interim_merged"])
 
-CAC_GIAI_DOAN = {"nap": giai_doan_nap}
+def giai_doan_lam_sach(cau_hinh: CauHinhDuAn) -> None:
+    """Doc bang hop nhat trong interim, lam sach va luu bang sach vao processed.
+
+    Tham so:
+        cau_hinh: doi tuong cau hinh da doc.
+
+    Ngoai le:
+        LoiDuLieuError: khi chua co bang hop nhat (chua chay giai doan nap).
+    """
+    import pandas as pd
+
+    from openalex_analysis import lam_sach, thong_ke_lam_sach
+    from openalex_analysis.lop_co_so import LoiDuLieuError
+
+    duong_dan = cau_hinh.lay("duong_dan")
+    tep_vao = Path(duong_dan["interim_merged"])
+    if not tep_vao.exists():
+        raise LoiDuLieuError(f"Khong co tep {tep_vao}: hay chay --giai-doan nap truoc")
+
+    # keep_default_na=False: giu ma "NA" (Namibia), chi coi o rong la gia tri thieu
+    truoc = pd.read_csv(tep_vao, keep_default_na=False, na_values=[""])
+    sau = lam_sach(truoc)
+    thong_ke = thong_ke_lam_sach(truoc, sau)
+
+    tao_thu_muc_dau_ra(cau_hinh)
+    sau.to_csv(duong_dan["processed"], index=False, encoding="utf-8")
+    LOG.info("Lam sach xong: vao %d dong, ra %d dong, bo %d dong, da luu %s",
+             len(truoc), len(sau), len(truoc) - len(sau), duong_dan["processed"])
+    LOG.info("Thong ke lam sach: %s", thong_ke)
+
+
+CAC_GIAI_DOAN = {"nap": giai_doan_nap, "lam-sach": giai_doan_lam_sach}
 
 def main(argv: list[str] | None = None) -> int:
     """Chay cac giai doan duoc chon.
