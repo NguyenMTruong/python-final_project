@@ -81,22 +81,25 @@ class ChuanHoaQuocGia:
 class BoLamSach:
     """Chay cac buoc lam sach theo thu tu co dinh tren mot ban sao cua bang."""
 
-    COT_BAT_BUOC = ["work_id", "publication_year", "publication_date",
-                    "country_code", "chuoi_dia_chi", "ten_quoc_gia"]
-    COT_KHONG_DUOC_RONG = ["work_id", "publication_year"]
-
     def __init__(self, bi_danh: dict[str, str], khoa_ghep: list[str],
-                 cot_world_bank: list[str]) -> None:
+                 cot_world_bank: list[str], cot_bat_buoc: list[str],
+                 cot_khong_duoc_rong: list[str], khoa_trung: list[str]) -> None:
         """Khoi tao bo lam sach.
 
         Tham so:
             bi_danh: bang bi danh quoc gia (cach viet -> ma ISO2).
             khoa_ghep: khoa (quoc gia, nam) da dung de ghep World Bank.
             cot_world_bank: cac cot lay tu World Bank can dien lai sau khi suy quoc gia.
+            cot_bat_buoc: cac cot bang dau vao phai co.
+            cot_khong_duoc_rong: cac cot khong duoc toan gia tri thieu.
+            khoa_trung: cac cot xac dinh ban ghi trung.
         """
         self._bi_danh = dict(bi_danh)
         self._khoa_ghep = list(khoa_ghep)
         self._cot_world_bank = list(cot_world_bank)
+        self._cot_bat_buoc = list(cot_bat_buoc)
+        self._cot_khong_duoc_rong = list(cot_khong_duoc_rong)
+        self._khoa_trung = list(khoa_trung)
 
     @classmethod
     def tu_cau_hinh(cls, cau_hinh: CauHinhDuAn) -> BoLamSach:
@@ -108,15 +111,19 @@ class BoLamSach:
         Tra ve:
             Bo lam sach.
         """
+        cfg = cau_hinh.lay("lam_sach")
         chi_so = list(cau_hinh.lay("nguon_api")["worldbank"]["chi_so"])
-        return cls(cau_hinh.lay("lam_sach")["bi_danh_quoc_gia"],
+        return cls(cfg["bi_danh_quoc_gia"],
                    cau_hinh.lay("nap")["khoa_ghep"],
-                   ["ten_quoc_gia", *chi_so])
+                   ["ten_quoc_gia", *chi_so],
+                   cfg["cot_bat_buoc"],
+                   cfg["cot_khong_duoc_rong"],
+                   cfg["khoa_trung"])
 
     @property
     def khoa_trung(self) -> list[str]:
         """Khoa xac dinh ban ghi trung: mot cong bo chi tinh mot lan cho moi quoc gia."""
-        return ["work_id", "country_code"]
+        return list(self._khoa_trung)
 
     def kiem_tra(self, df: pd.DataFrame) -> None:
         """Kiem tra bang dau vao truoc khi lam sach.
@@ -130,10 +137,10 @@ class BoLamSach:
         """
         if df.empty:
             raise DuLieuRongError("Bang dau vao cua lam_sach khong co dong nao")
-        thieu = [c for c in self.COT_BAT_BUOC + self._cot_world_bank if c not in df.columns]
+        thieu = [c for c in self._cot_bat_buoc + self._cot_world_bank if c not in df.columns]
         if thieu:
             raise ThieuCotError(f"Bang dau vao cua lam_sach thieu cot: {', '.join(thieu)}")
-        rong = [c for c in self.COT_KHONG_DUOC_RONG if df[c].isna().all()]
+        rong = [c for c in self._cot_khong_duoc_rong if df[c].isna().all()]
         if rong:
             raise DuLieuRongError(f"Cot toan gia tri thieu: {', '.join(rong)}")
 

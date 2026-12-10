@@ -45,6 +45,13 @@ nap:
   khoa_ghep: [country_code, publication_year]
 
 lam_sach:
+  # cot bang hop nhat phai co truoc khi lam sach
+  cot_bat_buoc: [work_id, publication_year, publication_date,
+                 country_code, chuoi_dia_chi, ten_quoc_gia]
+  # cot ma neu toan gia tri thieu thi dung lai bao loi
+  cot_khong_duoc_rong: [work_id, publication_year]
+  # mot cong bo chi tinh mot lan cho moi quoc gia
+  khoa_trung: [work_id, country_code]
   # cac cach viet quoc gia khac ten chinh thuc cua World Bank (chu thuong, khong dau cham cuoi)
   bi_danh_quoc_gia:
     usa: US
