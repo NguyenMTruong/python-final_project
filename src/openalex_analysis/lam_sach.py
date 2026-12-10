@@ -67,9 +67,10 @@ class ChuanHoaQuocGia:
             Ma ISO2 cua dia chi dau tien suy duoc, hoac None neu khong suy duoc.
         """
         for dia_chi in chuoi_dia_chi.split(" | "):
-            phan_cuoi = self.chuan_hoa_chuoi(dia_chi.split(",")[-1])
-            if phan_cuoi in self._bang_tra:
-                return self._bang_tra[phan_cuoi]
+            ten = dia_chi.split(",")[-1]
+            ten_chuan_hoa = self.chuan_hoa_chuoi(ten)
+            if ten_chuan_hoa in self._bang_tra:
+                return self._bang_tra[ten_chuan_hoa]
         return None
 
     def __len__(self) -> int:
