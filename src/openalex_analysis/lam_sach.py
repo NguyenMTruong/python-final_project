@@ -147,11 +147,19 @@ class BoLamSach:
             Cot country_code sau khi suy, cung index voi df.
         """
         chuan_hoa = ChuanHoaQuocGia.tu_du_lieu(df, self._bi_danh)
-        can_suy = df["country_code"].isna() & df["chuoi_dia_chi"].notna()
-        ma_suy = df.loc[can_suy, "chuoi_dia_chi"].map(chuan_hoa.suy_ma)
+        ma_co_san = df["country_code"]
+        dia_chi = df["chuoi_dia_chi"]
+
+        # Buoc 1: chon nhung dong thieu ma nhung co dia chi
+        dong_can_suy = ma_co_san.isna() & dia_chi.notna()
+        # Buoc 2: suy ma cho rieng cac dong do
+        ma_suy_duoc = dia_chi[dong_can_suy].map(chuan_hoa.suy_ma)
+
         LOG.info("Suy quoc gia: bang tra %d cach viet, %d/%d dong suy duoc",
-                 len(chuan_hoa), ma_suy.notna().sum(), int(can_suy.sum()))
-        return df["country_code"].fillna(ma_suy)
+                 len(chuan_hoa), ma_suy_duoc.notna().sum(), int(dong_can_suy.sum()))
+
+        # Buoc 3: lap cho trong (fillna tu khop theo index)
+        return ma_co_san.fillna(ma_suy_duoc)
 
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach bang theo 5 buoc, khong sua bang dau vao va giu nguyen index.
