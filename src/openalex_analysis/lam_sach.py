@@ -51,8 +51,11 @@ class ChuanHoaQuocGia:
         Tra ve:
             Chuoi da chuan hoa, vi du "u.s.a".
         """
-        chuoi = re.sub(r"\d+", " ", chuoi.lower())
-        return re.sub(r"\s+", " ", chuoi).strip(" .")
+        chuoi = chuoi.lower()
+        chuoi = re.sub(r"\d+", " ", chuoi)
+        chuoi = re.sub(r"\s+", " ", chuoi)
+        chuoi = chuoi.strip(" .")
+        return chuoi
 
     def suy_ma(self, chuoi_dia_chi: str) -> str | None:
         """Suy ma quoc gia tu phan sau dau phay cuoi cua moi dia chi.
