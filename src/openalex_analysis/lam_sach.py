@@ -221,15 +221,16 @@ class BoLamSach:
             Tu dien bon khoa gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa.
         """
         ma_moi = self.suy_quoc_gia(truoc)
-        danh_muc = int((truoc["country_code"].isna() & ma_moi.notna()).sum())
-        gia_tri_thieu = int(ma_moi.isna().sum())
+        gia_tri_thieu = int(ma_moi.isna().sum()) #số dòng country_code vẫn thiếu SAU khi suy mã
+        # suy_quoc_gia chi lap cho trong (fillna), nen so dong duoc lap = so NaN truoc - so NaN sau
+        so_dong_duoc_dien = int(truoc["country_code"].isna().sum()) - gia_tri_thieu
         ngay_hong = (sau["publication_date"].isna().sum()
                      - truoc.loc[sau.index, "publication_date"].isna().sum())
         return {
-            "gia_tri_thieu": gia_tri_thieu,
+            "gia_tri_thieu": gia_tri_thieu,   #của cột country_code sau khi 
             "ban_ghi_trung": len(truoc) - gia_tri_thieu - len(sau),
             "kieu_sai": int(ngay_hong),
-            "danh_muc_chuan_hoa": danh_muc,
+            "danh_muc_chuan_hoa": so_dong_duoc_dien,
         }
 
 
