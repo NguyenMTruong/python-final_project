@@ -83,3 +83,21 @@ lam_sach:
     p.r. china: CN
     pr china: CN
     people's republic of china: CN
+
+phan_tich:
+  # cot bang sach phai co truoc khi phan tich
+  cot_bat_buoc: [work_id, publication_year, country_code, is_oa,
+                 cited_by_count, ten_quoc_gia, dan_so, gdp_dau_nguoi]
+  # so quoc gia nhieu cong bo nhat duoc xep vao nhom dan dau
+  so_quoc_gia_dan_dau: 10
+  # moi bang ket qua: ten tep (khong duoi) -> cac cot nhom truyen vao tong_hop
+  bang_tong_hop:
+    b1_tong_hop_theo_quoc_gia: [country_code]
+    b2_tong_hop_theo_quoc_gia_nam: [country_code, publication_year]
+    b3_tong_hop_theo_nam: [publication_year]
+
+bieu_do:
+  dpi: 150
+  kich_thuoc: [10, 6]   # inch
+  # so quoc gia toi da tren bieu do duong h2
+  so_duong_toi_da: 5

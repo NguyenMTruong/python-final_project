@@ -14,6 +14,8 @@ class CauHinhDuAn:
         "nguon_api",
         "nap",
         "lam_sach",
+        "phan_tich",
+        "bieu_do",
         )
 
     def __init__(self, duong_dan: str | Path = "cau_hinh.yaml") -> None:

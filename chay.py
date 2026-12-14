@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    import pandas as pd
+
     from openalex_analysis.cau_hinh import CauHinhDuAn
 
 THU_TU = ["nap", "lam-sach", "phan-tich", "bieu-do"]
@@ -125,7 +127,64 @@ def giai_doan_lam_sach(cau_hinh: CauHinhDuAn) -> None:
     LOG.info("Thong ke lam sach: %s", thong_ke)
 
 
-CAC_GIAI_DOAN = {"nap": giai_doan_nap, "lam-sach": giai_doan_lam_sach}
+def doc_bang_sach(cau_hinh: CauHinhDuAn) -> pd.DataFrame:
+    """Doc bang da lam sach trong processed.
+
+    Tham so:
+        cau_hinh: doi tuong cau hinh da doc.
+
+    Tra ve:
+        Bang da lam sach.
+
+    Ngoai le:
+        LoiDuLieuError: khi chua co bang sach (chua chay giai doan lam-sach).
+    """
+    import pandas as pd
+
+    from openalex_analysis.lop_co_so import LoiDuLieuError
+
+    tep_vao = Path(cau_hinh.lay("duong_dan")["processed"])
+    if not tep_vao.exists():
+        raise LoiDuLieuError(f"Khong co tep {tep_vao}: hay chay --giai-doan lam-sach truoc")
+    # giong giai_doan_lam_sach: giu ma "NA" (Namibia), chi coi o rong la gia tri thieu
+    bang = pd.read_csv(tep_vao, keep_default_na=False, na_values=[""])
+    LOG.info("Doc %s: %d dong, %d cot", tep_vao, len(bang), bang.shape[1])
+    return bang
+
+
+def giai_doan_phan_tich(cau_hinh: CauHinhDuAn) -> None:
+    """Tong hop bang sach thanh cac bang ket qua csv va ghi cau tra loi vao nhat ky.
+
+    Tham so:
+        cau_hinh: doi tuong cau hinh da doc.
+    """
+    from openalex_analysis import tong_hop, tra_loi_cau_hoi
+
+    bang = doc_bang_sach(cau_hinh)
+    tao_thu_muc_dau_ra(cau_hinh)
+    thu_muc_bang = Path(cau_hinh.lay("duong_dan")["thu_muc_bang"])
+    for ten, theo in cau_hinh.lay("phan_tich")["bang_tong_hop"].items():
+        tep = thu_muc_bang / f"{ten}.csv"
+        tong_hop(bang, theo).to_csv(tep, index=False, encoding="utf-8")
+        LOG.info("Da luu bang %s", tep)
+    LOG.info("Ket qua: %s", tra_loi_cau_hoi(bang))
+
+
+def giai_doan_bieu_do(cau_hinh: CauHinhDuAn) -> None:
+    """Ve cac bieu do tu bang sach vao ket_qua/hinh.
+
+    Tham so:
+        cau_hinh: doi tuong cau hinh da doc.
+    """
+    from openalex_analysis import ve_bieu_do
+
+    bang = doc_bang_sach(cau_hinh)
+    cac_hinh = ve_bieu_do(bang, cau_hinh.lay("duong_dan")["thu_muc_hinh"])
+    LOG.info("Da ve %d bieu do: %s", len(cac_hinh), [str(h) for h in cac_hinh])
+
+
+CAC_GIAI_DOAN = {"nap": giai_doan_nap, "lam-sach": giai_doan_lam_sach,
+                 "phan-tich": giai_doan_phan_tich, "bieu-do": giai_doan_bieu_do}
 
 def main(argv: list[str] | None = None) -> int:
     """Chay cac giai doan duoc chon.
