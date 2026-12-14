@@ -1,0 +1,44 @@
+{
+  "results": [
+    {
+      "id": "W1",
+      "publication_year": 2020,
+      "publication_date": "2020-01-01",
+      "cited_by_count": 10,
+      "open_access": {"is_oa": true, "oa_status": "gold"},
+      "authorships": [{"countries": ["VN"], "raw_affiliation_strings": ["Hanoi"]}]
+    },
+    {
+      "id": "W2",
+      "publication_year": 2020,
+      "publication_date": "2020-02-01",
+      "cited_by_count": 8,
+      "open_access": {"is_oa": true, "oa_status": "gold"},
+      "authorships": [{"countries": ["VN"], "raw_affiliation_strings": ["Ho Chi Minh"]}]
+    },
+    {
+      "id": "W3",
+      "publication_year": 2020,
+      "publication_date": "2020-03-01",
+      "cited_by_count": 6,
+      "open_access": {"is_oa": false, "oa_status": "closed"},
+      "authorships": [{"countries": ["US"], "raw_affiliation_strings": ["Boston"]}]
+    },
+    {
+      "id": "W4",
+      "publication_year": 2020,
+      "publication_date": "2020-04-01",
+      "cited_by_count": 4,
+      "open_access": {"is_oa": true, "oa_status": "green"},
+      "authorships": []
+    },
+    {
+      "id": "W5",
+      "publication_year": 2020,
+      "publication_date": "2020-05-01",
+      "cited_by_count": 2,
+      "open_access": {"is_oa": true, "oa_status": "hybrid"},
+      "authorships": [{"countries": ["XK"], "raw_affiliation_strings": ["Pristina"]}]
+    }
+  ]
+}

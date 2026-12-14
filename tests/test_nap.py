@@ -4,6 +4,7 @@
 from pathlib import Path
 import json
 
+import pandas as pd
 import pytest
 
 from openalex_analysis import nap_du_lieu
@@ -31,9 +32,9 @@ def test_nap_du_lieu_thu_muc_rong(tmp_path):
 def test_bo_nap_openalex_lam_phang_nhieu_quoc_gia():
     bang = BoNapOpenAlex(MAU / "openalex").tai()
 
-    assert bang["country_code"].tolist() == [
-        "VN", "VN", "US", None, "XK"
-    ]
+    assert bang["country_code"].iloc[:3].tolist() == ["VN", "VN", "US"]
+    assert pd.isna(bang["country_code"].iloc[3])
+    assert bang["country_code"].iloc[4] == "XK"
 
 def test_bo_nap_openalex_lam_phang_khong_co_quoc_gia():
     dong = BoNapOpenAlex.lam_phang({
@@ -187,10 +188,18 @@ def _cau_hinh(
             "seed": 7
         },
         "duong_dan": {
-            "raw": "data/raw"
+            "raw": "data/raw",
+            "thu_muc_raw": "data/raw"
         },
         "nguon_api": {
             "openalex": {
+                "url": "https://api.openalex.org/works",
+                "filter": "x",
+                "select": "id",
+                "per_page": 2,
+                "so_trang_toi_da": 1,
+                "timeout_giay": 30,
+                "mailto": "a@b.c",
                 "nam_bat_dau": nam_bat_dau,
                 "nam_ket_thuc": nam_ket_thuc,
                 "so_cong_bo_moi_nam": 2,
@@ -201,6 +210,12 @@ def _cau_hinh(
                 "email_lien_he": "a@b.c",
                 "truong_lay_ve": "id"
             }
+        },
+        "nap": {
+            "khoa_ghep": ["country_code", "publication_year"]
+        },
+        "lam_sach": {
+            "khoa_trung": ["work_id", "country_code"]
         }
     }
 

@@ -194,6 +194,22 @@ class ThuThapOpenAlex(ThuThapApi):
                      "timeout_giay", "nghi_giua_cac_lan_goi_giay", "thu_muc_con",
                      "mailto")
 
+    def __init__(self, cau_hinh: CauHinhDuAn) -> None:
+        super().__init__(cau_hinh)
+        cac_khoa_nam = ("nam_bat_dau", "nam_ket_thuc")
+        co_khoa_nam = [k in self._cfg for k in cac_khoa_nam]
+        if any(co_khoa_nam) and not all(co_khoa_nam):
+            raise LoiCauHinhError("Can khai bao ca nam_bat_dau va nam_ket_thuc")
+        if not any(co_khoa_nam):
+            return
+        try:
+            nam_bat_dau = int(self._cfg["nam_bat_dau"])
+            nam_ket_thuc = int(self._cfg["nam_ket_thuc"])
+        except (TypeError, ValueError) as loi:
+            raise LoiCauHinhError("nam_bat_dau va nam_ket_thuc phai la so nguyen") from loi
+        if nam_bat_dau > nam_ket_thuc:
+            raise LoiCauHinhError("nam_bat_dau khong duoc lon hon nam_ket_thuc")
+
     def _url_trang(self, con_tro: str) -> str:
         """Dung URL cho mot trang, theo con tro cua trang truoc ("*" cho trang dau)."""
         tham_so: dict[str, Any] = {
@@ -220,20 +236,29 @@ class ThuThapOpenAlex(ThuThapApi):
         """
         cfg = self._cfg
         cac_tep: list[Path] = []
-        con_tro: str | None = "*"
-        for trang in range(1, cfg["so_trang_toi_da"] + 1):
-            tep = self.thu_muc_dem / f"trang{trang:03d}.json"
-            if tep.exists():
-                du_lieu = TienIchTepJson.doc_json(tep)
-            else:
-                du_lieu = self.goi_json(self._url_trang(con_tro), cfg["timeout_giay"])
-                self.ghi_json(tep, du_lieu)
-                LOG.info("Da tai %s", tep.name)
-                time.sleep(cfg["nghi_giua_cac_lan_goi_giay"])
-            cac_tep.append(tep)
-            con_tro = (du_lieu.get("meta") or {}).get("next_cursor")
-            if not con_tro or not du_lieu.get("results"):
-                break
+        if "nam_bat_dau" in cfg:
+            cac_nam: list[int | None] = list(
+                range(int(cfg["nam_bat_dau"]), int(cfg["nam_ket_thuc"]) + 1)
+            )
+        else:
+            cac_nam = [None]
+        for nam in cac_nam:
+            con_tro: str | None = "*"
+            for trang in range(1, cfg["so_trang_toi_da"] + 1):
+                ten_tep = f"nam{nam}_trang{trang:03d}.json" if nam is not None \
+                    else f"trang{trang:03d}.json"
+                tep = self.thu_muc_dem / ten_tep
+                if tep.exists():
+                    du_lieu = TienIchTepJson.doc_json(tep)
+                else:
+                    du_lieu = self.goi_json(self._url_trang(con_tro), cfg["timeout_giay"])
+                    self.ghi_json(tep, du_lieu)
+                    LOG.info("Da tai %s", tep.name)
+                    time.sleep(cfg["nghi_giua_cac_lan_goi_giay"])
+                cac_tep.append(tep)
+                con_tro = (du_lieu.get("meta") or {}).get("next_cursor")
+                if not con_tro or not du_lieu.get("results"):
+                    break
         LOG.info("OpenAlex: %d tep bo dem", len(cac_tep))
         return cac_tep
 
