@@ -247,7 +247,9 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
         DuLieuRongError: khi bang rong hoac cot bat buoc toan gia tri thieu.
         ThieuCotError: khi thieu cot bat buoc.
     """
-    return BoLamSach.tu_cau_hinh(CauHinhDuAn(TEP_CAU_HINH_MAC_DINH)).lam_sach(df)
+    cau_hinh = CauHinhDuAn(TEP_CAU_HINH_MAC_DINH)  # 1. doc cau_hinh.yaml
+    bo_lam_sach = BoLamSach.tu_cau_hinh(cau_hinh)  # 2. tao bo lam sach tu cau hinh
+    return bo_lam_sach.lam_sach(df)                # 3. chay 5 buoc lam sach
 
 
 def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
@@ -260,4 +262,6 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
     Tra ve:
         Tu dien bon khoa gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa.
     """
-    return BoLamSach.tu_cau_hinh(CauHinhDuAn(TEP_CAU_HINH_MAC_DINH)).thong_ke(truoc, sau)
+    cau_hinh = CauHinhDuAn(TEP_CAU_HINH_MAC_DINH)  # 1. doc cau_hinh.yaml
+    bo_lam_sach = BoLamSach.tu_cau_hinh(cau_hinh)  # 2. tao bo lam sach tu cau hinh
+    return bo_lam_sach.thong_ke(truoc, sau)        # 3. dem so dong/o da xu ly
