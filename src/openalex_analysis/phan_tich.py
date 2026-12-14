@@ -1,6 +1,5 @@
 """Lop va ham tong hop, phan tich so lieu cong bo khoa hoc."""
 
-from typing import Any
 import numpy as np
 import pandas as pd
 
@@ -113,15 +112,12 @@ class BoPhanTichCongBo:
 
 
 def _tao_bo_phan_tich() -> BoPhanTichCongBo:
-    """Khoi tao BoPhanTichCongBo tu cau_hinh.yaml neu co."""
-    try:
-        cfg = CauHinhDuAn("cau_hinh.yaml")["phan_tich"]
-        return BoPhanTichCongBo(
-            nguong_toi_thieu=int(cfg.get("nguong_cong_bo_toi_thieu", 30)),
-            top_n=int(cfg.get("top_n_quoc_gia", 10)),
-        )
-    except Exception:
-        return BoPhanTichCongBo()
+    """Khoi tao BoPhanTichCongBo theo cau_hinh.yaml."""
+    cfg = CauHinhDuAn("cau_hinh.yaml").lay("phan_tich")
+    return BoPhanTichCongBo(
+        nguong_toi_thieu=int(cfg.get("nguong_cong_bo_toi_thieu", 30)),
+        top_n=int(cfg.get("top_n_quoc_gia", 10)),
+    )
 
 
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
