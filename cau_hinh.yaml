@@ -1,0 +1,85 @@
+du_an:
+  nhom: "16"
+  thanh_vien: ["22110166", "22110101", "22110030", "22110246"]
+  cau_hoi: "Trong một lĩnh vực khoa học xác định qua các năm gần đây, số lượng công bố và tỷ lệ truy cập mở phân bố như thế nào giữa các quốc gia, và mức chênh lệch giữa nhóm quốc gia dẫn đầu với các quốc gia còn lại ra sao? "
+  seed: 20262
+
+duong_dan:
+  thu_muc_raw: data/raw
+  thu_muc_external: data/external
+  thu_muc_interim: data/interim
+  thu_muc_processed: data/processed
+  thu_muc_hinh: ket_qua/hinh
+  thu_muc_bang: ket_qua/bang
+  interim_merged: data/interim/du_lieu_hop_nhat.csv
+  processed: data/processed/du_lieu_sach.csv
+  tom_tat: ket_qua/tom_tat.json
+  nhat_ky: ket_qua/nhat_ky.log
+
+nguon_api:
+  openalex:
+    url: "https://api.openalex.org/works"
+    filter: "concepts.id:C41008148,publication_year:2020-2025"
+    select: "id,publication_date,publication_year,open_access,cited_by_count,authorships"
+    per_page: 200
+    so_trang_toi_da: 110
+    timeout_giay: 30
+    nghi_giua_cac_lan_goi_giay: 0.2
+    thu_muc_con: openalex
+    mailto: "sinhvien@student.hcmus.edu.vn"
+    api_key: bnTvomud75NJY93ZWooJeJ
+  worldbank:
+    url: "https://api.worldbank.org/v2/country"
+    format: "json"
+    per_page: 400
+    timeout_giay: 30
+    nghi_giua_cac_lan_goi_giay: 0.2
+    khoang_nam: "2020:2025"
+    thu_muc_con: worldbank
+    tep_quoc_gia: data/external/worldbank_quoc_gia.json
+    chi_so:
+      dan_so: SP.POP.TOTL
+      gdp_dau_nguoi: NY.GDP.PCAP.CD
+
+nap:
+  khoa_ghep: [country_code, publication_year]
+
+lam_sach:
+  # cot bang hop nhat phai co truoc khi lam sach
+  cot_bat_buoc: [work_id, publication_year, publication_date,
+                 country_code, chuoi_dia_chi, ten_quoc_gia]
+  # cot ma neu toan gia tri thieu thi dung lai bao loi
+  cot_khong_duoc_rong: [work_id, publication_year]
+  # mot cong bo chi tinh mot lan cho moi quoc gia
+  khoa_trung: [work_id, country_code]
+  # cac cach viet quoc gia khac ten chinh thuc cua World Bank (chu thuong, khong dau cham cuoi)
+  bi_danh_quoc_gia:
+    usa: US
+    us: US
+    u.s.a: US
+    u.s: US
+    united states of america: US
+    uk: GB
+    u.k: GB
+    england: GB
+    scotland: GB
+    wales: GB
+    northern ireland: GB
+    the netherlands: NL
+    korea: KR
+    south korea: KR
+    republic of korea: KR
+    russia: RU
+    iran: IR
+    egypt: EG
+    vietnam: VN
+    turkey: TR
+    czech republic: CZ
+    slovakia: SK
+    hong kong: HK
+    hong kong sar: HK
+    macau: MO
+    taiwan: TW
+    p.r. china: CN
+    pr china: CN
+    people's republic of china: CN
