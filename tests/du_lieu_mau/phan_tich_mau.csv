@@ -1,0 +1,9 @@
+work_id,publication_year,publication_date,cited_by_count,is_oa,oa_status,country_code,chuoi_dia_chi,ten_quoc_gia,dan_so,gdp_dau_nguoi
+W1,2021,2021-03-01,10,True,gold,US,"MIT, Cambridge, USA",United States,1000000,50000
+W1,2021,2021-03-01,10,True,gold,CN,"Tsinghua, Beijing, China",China,2000000,10000
+W2,2021,2021-06-01,4,False,closed,US,"Harvard, Boston, USA",United States,1000000,50000
+W3,2021,2021-09-01,0,True,green,CN,"PKU, Beijing, China",China,2000000,10000
+W4,2022,2022-01-10,6,True,gold,US,"Stanford, CA, USA",United States,1000000,50000
+W4,2022,2022-01-10,6,True,gold,VN,"HCMUS, Viet Nam",Viet Nam,500000,3000
+W5,2022,2022-04-02,2,False,closed,VN,"HUST, Hanoi, Viet Nam",Viet Nam,500000,3000
+W6,2022,2022-08-15,1,False,closed,JP,"Kyoto Univ, Japan",,,
