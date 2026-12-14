@@ -83,3 +83,7 @@ lam_sach:
     p.r. china: CN
     pr china: CN
     people's republic of china: CN
+
+phan_tich:
+  top_n_quoc_gia: 10
+  nguong_cong_bo_toi_thieu: 30
