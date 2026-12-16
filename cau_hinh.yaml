@@ -87,3 +87,7 @@ lam_sach:
 phan_tich:
   top_n_quoc_gia: 10
   nguong_cong_bo_toi_thieu: 30
+
+bieu_do:
+  so_quoc_gia_duong: 5
+  dpi: 150
