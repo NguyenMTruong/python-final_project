@@ -86,9 +86,7 @@ class TienIchTepJson:
             raise DuLieuRongError(f"Nguon {ten} khong co dong nao")
         return pd.DataFrame(dong, columns=cot)
 
-
 class ThuThapApi(ABC):
-
     """Lop co so cho viec thu thap du lieu tu REST API ve bo dem trong data/raw."""
 
     SO_LAN_THU = 4
@@ -188,7 +186,8 @@ class ThuThapApi(ABC):
                     return json.load(phan_hoi)
             except urllib.error.HTTPError as loi:
                 if 400 <= loi.code < 500 and loi.code != 429:
-                    raise LoiKetNoiApiError(f"API tra ve loi {loi.code}: {self.an_khoa_api(url)}") from loi
+                    raise LoiKetNoiApiError(
+                        f"API tra ve loi {loi.code}: {self.an_khoa_api(url)}") from loi
                 loi_cuoi = loi
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as loi:
                 loi_cuoi = loi
