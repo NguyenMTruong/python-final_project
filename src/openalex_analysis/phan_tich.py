@@ -1,5 +1,3 @@
-"""Lop va ham tong hop, phan tich so lieu cong bo khoa hoc."""
-
 import numpy as np
 import pandas as pd
 
@@ -8,34 +6,18 @@ from .lop_co_so import DuLieuRongError, ThieuCotError
 
 
 class BoPhanTichCongBo:
-    """Tong hop va tinh cac chi so tra loi cau hoi phan tich."""
-
+    
     def __init__(self, nguong_toi_thieu: int = 30, top_n: int = 10) -> None:
-        """Khoi tao bo phan tich voi nguong loc va so quoc gia dan dau.
-
-        Tham so:
-            nguong_toi_thieu: so cong bo toi thieu de xep hang ty le OA.
-            top_n: so luong quoc gia trong nhom dan dau.
-
-        Tra ve:
-            None.
-
-        Ngoai le:
-            Khong phat ra ngoai le.
-        """
         self._nguong_toi_thieu = nguong_toi_thieu
         self._top_n = top_n
 
     def tong_hop_theo(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
         """Tong hop so luong cong bo, ty le truy cap mo va trich dan theo nhom.
-
         Tham so:
             df: DataFrame da lam sach.
             theo: danh sach ten cot dung de nhom.
-
         Tra ve:
             DataFrame tong hop moi dong la mot nhom.
-
         Ngoai le:
             DuLieuRongError: khi df rong.
             ThieuCotError: khi thieu cot trong theo hoac cot tinh toan.
@@ -68,14 +50,11 @@ class BoPhanTichCongBo:
         return nhom
 
     def tra_loi(self, df: pd.DataFrame) -> dict[str, object]:
-        """Tinh cac chi so chinh tra loi cau hoi phan tich cho tom_tat.json.
-
+        """Tinh cac chi so chinh tra loi cau hoi phan tich.
         Tham so:
             df: DataFrame da lam sach.
-
         Tra ve:
             Tu dien cac con so va chuoi tra loi cau hoi phan tich.
-
         Ngoai le:
             DuLieuRongError: khi df rong.
             ThieuCotError: khi thieu cot bat buoc.
@@ -112,7 +91,7 @@ class BoPhanTichCongBo:
 
 
 def _tao_bo_phan_tich() -> BoPhanTichCongBo:
-    """Khoi tao BoPhanTichCongBo theo cau_hinh.yaml."""
+    """Khoi tao BoPhanTichCongBo"""
     cfg = CauHinhDuAn("cau_hinh.yaml").lay("phan_tich")
     return BoPhanTichCongBo(
         nguong_toi_thieu=int(cfg.get("nguong_cong_bo_toi_thieu", 30)),
@@ -122,14 +101,11 @@ def _tao_bo_phan_tich() -> BoPhanTichCongBo:
 
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     """Tong hop so lieu theo cac cot duoc chi dinh.
-
     Tham so:
         df: bang du lieu da lam sach.
         theo: danh sach ten cot dung de nhom.
-
     Tra ve:
         Bang moi, moi dong la mot nhom, kem cac cot thong ke mo ta.
-
     Ngoai le:
         ThieuCotError: khi mot ten cot trong theo khong co trong df.
         DuLieuRongError: khi df rong.
@@ -139,13 +115,10 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
 
 def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
     """Tra loi cau hoi phan tich bang cac con so cu the.
-
     Tham so:
         df: bang du lieu da lam sach.
-
     Tra ve:
         Tu dien cac chi so chinh phuc vu tom_tat.json va bao cao.
-
     Ngoai le:
         ThieuCotError: khi df thieu cot bat buoc.
         DuLieuRongError: khi df rong.
