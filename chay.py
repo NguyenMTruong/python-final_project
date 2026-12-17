@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    import pandas as pd
+
     from openalex_analysis.cau_hinh import CauHinhDuAn
 
 THU_TU = ["nap", "lam-sach", "phan-tich", "bieu-do"]
@@ -125,7 +127,64 @@ def giai_doan_lam_sach(cau_hinh: CauHinhDuAn) -> None:
     LOG.info("Thong ke lam sach: %s", thong_ke)
 
 
-CAC_GIAI_DOAN = {"nap": giai_doan_nap, "lam-sach": giai_doan_lam_sach}
+def _doc_du_lieu_sach(cau_hinh: CauHinhDuAn) -> pd.DataFrame:
+    """Doc bang da lam sach, bao loi ro rang neu chua chay giai doan lam sach."""
+    import pandas as pd
+
+    from openalex_analysis.lop_co_so import LoiDuLieuError
+
+    tep = Path(cau_hinh.lay("duong_dan")["processed"])
+    if not tep.exists():
+        raise LoiDuLieuError(f"Khong co tep {tep}: hay chay --giai-doan lam-sach truoc")
+    return pd.read_csv(tep, keep_default_na=False, na_values=[""])
+
+
+def giai_doan_phan_tich(cau_hinh: CauHinhDuAn) -> None:
+    """Tong hop du lieu da lam sach, ghi bang theo quoc gia va tom tat JSON."""
+    import json
+
+    from openalex_analysis.phan_tich import BoPhanTichCongBo
+
+    tao_thu_muc_dau_ra(cau_hinh)
+    df = _doc_du_lieu_sach(cau_hinh)
+    cfg = cau_hinh.lay("phan_tich")
+    bo = BoPhanTichCongBo(
+        nguong_toi_thieu=int(cfg.get("nguong_cong_bo_toi_thieu", 30)),
+        top_n=int(cfg.get("top_n_quoc_gia", 10)),
+    )
+    duong_dan = cau_hinh.lay("duong_dan")
+    tom_tat = bo.tra_loi(df)
+    bang_quoc_gia = bo.tong_hop_theo(df, ["country_code"])
+    tep_tom_tat = Path(duong_dan["tom_tat"])
+    tep_tom_tat.parent.mkdir(parents=True, exist_ok=True)
+    tep_tom_tat.write_text(
+        json.dumps(tom_tat, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    tep_bang = Path(duong_dan["thu_muc_bang"]) / "tong_hop_quoc_gia.csv"
+    bang_quoc_gia.to_csv(tep_bang, index=False, encoding="utf-8")
+    LOG.info("Phan tich xong: %d dong, %d quoc gia, da luu %s va %s",
+             len(df), len(bang_quoc_gia), tep_tom_tat, tep_bang)
+
+
+def giai_doan_bieu_do(cau_hinh: CauHinhDuAn) -> None:
+    """Ve cac bieu do tu bang da lam sach theo cau hinh du an."""
+    from openalex_analysis.bieu_do import BoVeBieuDo
+
+    tao_thu_muc_dau_ra(cau_hinh)
+    df = _doc_du_lieu_sach(cau_hinh)
+    bo_ve = BoVeBieuDo.tu_cau_hinh(cau_hinh)
+    tep_bieu_do = bo_ve.ve(df, cau_hinh.lay("duong_dan")["thu_muc_hinh"])
+    LOG.info("Ve xong %d bieu do: %s", len(tep_bieu_do),
+             ", ".join(str(tep) for tep in tep_bieu_do))
+
+
+CAC_GIAI_DOAN = {
+    "nap": giai_doan_nap,
+    "lam-sach": giai_doan_lam_sach,
+    "phan-tich": giai_doan_phan_tich,
+    "bieu-do": giai_doan_bieu_do,
+}
 
 def main(argv: list[str] | None = None) -> int:
     """Chay cac giai doan duoc chon.
