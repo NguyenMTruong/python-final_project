@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -87,6 +88,7 @@ class TienIchTepJson:
 
 
 class ThuThapApi(ABC):
+
     """Lop co so cho viec thu thap du lieu tu REST API ve bo dem trong data/raw."""
 
     SO_LAN_THU = 4
@@ -132,15 +134,23 @@ class ThuThapApi(ABC):
     @staticmethod
     def tao_url(goc: str, tham_so: dict[str, Any]) -> str:
         """Ghep duong dan goc va tham so truy van thanh mot URL.
-
         Tham so:
             goc: duong dan API khong kem tham so.
             tham_so: cac cap khoa-gia tri truy van.
-
         Tra ve:
             URL day du.
         """
         return f"{goc}?{urllib.parse.urlencode(tham_so, safe=',:')}"
+    
+    @staticmethod
+    def an_khoa_api(url: str) -> str:
+        """Che gia tri api_key trong URL de khong lo khoa ra thong bao loi.
+        Tham so:
+            url: dia chi co the chua tham so api_key.
+        Tra ve:
+            URL da che khoa.
+        """
+        return re.sub(r"(api_key=)[^&]+", r"\1***", url)
 
     @staticmethod
     def ghi_json(tep: Path, du_lieu: Any) -> None:
@@ -156,6 +166,7 @@ class ThuThapApi(ABC):
         tam.replace(tep)
 
     def goi_json(self, url: str, timeout: int = 60) -> Any:
+        
         """Goi GET toi URL, thu lai khi loi tam thoi.
 
         Tham so:
@@ -177,13 +188,13 @@ class ThuThapApi(ABC):
                     return json.load(phan_hoi)
             except urllib.error.HTTPError as loi:
                 if 400 <= loi.code < 500 and loi.code != 429:
-                    raise LoiKetNoiApiError(f"API tra ve loi {loi.code}: {url}") from loi
+                    raise LoiKetNoiApiError(f"API tra ve loi {loi.code}: {self.an_khoa_api(url)}") from loi
                 loi_cuoi = loi
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as loi:
                 loi_cuoi = loi
             time.sleep(2 ** lan)
         raise LoiKetNoiApiError(
-            f"Khong goi duoc API sau {self.SO_LAN_THU} lan: {url} ({loi_cuoi})")
+            f"Khong goi duoc API sau {self.SO_LAN_THU} lan: {self.an_khoa_api(url)} ({loi_cuoi})")
 
 
 class ThuThapOpenAlex(ThuThapApi):
@@ -210,15 +221,31 @@ class ThuThapOpenAlex(ThuThapApi):
         if nam_bat_dau > nam_ket_thuc:
             raise LoiCauHinhError("nam_bat_dau khong duoc lon hon nam_ket_thuc")
 
-    def _url_trang(self, con_tro: str) -> str:
-        """Dung URL cho mot trang, theo con tro cua trang truoc ("*" cho trang dau)."""
+    def _url_trang(self, con_tro: str | None, nam: int | None = None, trang: int = 1) -> str:
+        """Dung URL cho mot trang.
+
+        Tham so:
+            con_tro: con tro cua trang truoc ("*" cho trang dau); bo qua khi lay mau.
+            nam: neu co thi them publication_year:<nam> vao bo loc.
+            trang: so trang, chi dung khi lay mau (co mau_moi_nam trong cau hinh).
+
+        Tra ve:
+            URL day du.
+        """
+        bo_loc = self._cfg["filter"]
+        if nam is not None:
+            bo_loc = f"{bo_loc},publication_year:{nam}"
         tham_so: dict[str, Any] = {
-            "filter": self._cfg["filter"],
+            "filter": bo_loc,
             "select": self._cfg["select"],
             "per-page": self._cfg["per_page"],
-            "cursor": con_tro,
             "mailto": self._cfg["mailto"],
         }
+        if self._cfg.get("mau_moi_nam"):
+            tham_so.update({"sample": self._cfg["mau_moi_nam"],
+                            "seed": self._cau_hinh.seed, "page": trang})
+        else:
+            tham_so["cursor"] = con_tro
         khoa_api = self._cfg.get("api_key") or os.environ.get("OPENALEX_API_KEY")
         if khoa_api:
             tham_so["api_key"] = khoa_api
@@ -251,14 +278,19 @@ class ThuThapOpenAlex(ThuThapApi):
                 if tep.exists():
                     du_lieu = TienIchTepJson.doc_json(tep)
                 else:
-                    du_lieu = self.goi_json(self._url_trang(con_tro), cfg["timeout_giay"])
+                    du_lieu = self.goi_json(self._url_trang(con_tro, nam, trang), 
+                                            cfg["timeout_giay"])
                     self.ghi_json(tep, du_lieu)
                     LOG.info("Da tai %s", tep.name)
                     time.sleep(cfg["nghi_giua_cac_lan_goi_giay"])
                 cac_tep.append(tep)
                 con_tro = (du_lieu.get("meta") or {}).get("next_cursor")
-                if not con_tro or not du_lieu.get("results"):
+                if not du_lieu.get("results"):
                     break
+                if not cfg.get("mau_moi_nam"):
+                    con_tro = (du_lieu.get("meta") or {}).get("next_cursor")
+                    if not con_tro:
+                        break
         LOG.info("OpenAlex: %d tep bo dem", len(cac_tep))
         return cac_tep
 
@@ -603,11 +635,6 @@ class BoGhepNguon:
         )
 
         return ket_qua.drop(columns="_merge")
-
-TEP_CAU_HINH_MAC_DINH = (
-    Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
-)
-
 
 def nap_du_lieu(
     duong_dan: str | Path
