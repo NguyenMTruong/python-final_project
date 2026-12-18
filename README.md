@@ -18,7 +18,7 @@ trong `data/external/`.
 
 ## Cách chạy
 
-Cần Python 3.10 trở lên. Tạo môi trường ảo và cài các gói phụ thuộc:
+Cần Python **3.12 trở lên**. Tạo môi trường ảo và cài các gói phụ thuộc:
 
 ```powershell
 python -m venv .venv
@@ -40,8 +40,11 @@ Pipeline thực hiện lần lượt:
    `data/processed/du_lieu_sach.csv`.
 3. `phan-tich`: tổng hợp theo quốc gia, ghi `ket_qua/tom_tat.json` và
    `ket_qua/bang/tong_hop_quoc_gia.csv`.
-4. `bieu-do`: tạo năm biểu đồ PNG trong `ket_qua/hinh/`, gồm ba góc quốc gia/năm
-   và một biểu đồ tổng hợp theo nhóm GDP.
+4. `bieu-do`: tạo tối đa năm biểu đồ PNG trong `ket_qua/hinh/`: số công bố theo
+   quốc gia, số công bố theo năm của các quốc gia dẫn đầu, tỷ lệ truy cập mở
+   theo quốc gia, tỷ lệ truy cập mở theo năm giữa nhóm dẫn đầu và các nước còn
+   lại. Biểu đồ thứ năm so sánh số công bố và tỷ lệ truy cập mở theo nhóm GDP,
+   chỉ được tạo khi dữ liệu đầu vào có cột GDP bình quân đầu người.
 
 Có thể chạy riêng một công đoạn bằng cách thay `tat-ca` bằng `nap`,
 `lam-sach`, `phan-tich` hoặc `bieu-do`. Các công đoạn sau cần tệp đầu ra của
@@ -106,8 +109,8 @@ Các tham số có thể điều chỉnh trong `cau_hinh.yaml`.
 
 ## Phân tích theo nhóm GDP
 
-Ngoài tổng hợp theo quốc gia, pipeline chia quốc gia thành 4 nhóm GDP theo
-GDP bình quân đầu người: **Cực thấp, Thấp, Trung bình và Cao**.
+Ngoài tổng hợp theo quốc gia, pipeline chia quốc gia thành tối đa 4 nhóm theo
+tứ phân vị GDP bình quân đầu người: `Cuc thap`, `Thap`, `Trung binh` và `Cao`.
 
 - Số quốc gia, số công bố, tỷ lệ truy cập mở và GDP trung bình trong từng nhóm.
 - Tương quan Spearman rank giữa GDP và số công bố theo quốc gia.
@@ -135,8 +138,9 @@ hợp và biểu đồ sau mỗi lần chạy là kết quả để đối chi�
 
 ## Môi trường
 
-- Python **3.10+** (đã kiểm thử bằng Python 3.13).
-- Các thư viện được ghim phiên bản trong `requirements.txt`, gồm pandas,
-  NumPy, Matplotlib, PyYAML và pytest.
+- Python **3.12+** (đã kiểm thử bằng Python 3.13).
+- Các thư viện và công cụ kiểm thử được ghim phiên bản trong
+  `requirements.txt`, gồm requests, pandas, NumPy, Matplotlib, PyYAML và pytest,
+  cùng các gói phụ thuộc của chúng.
 - Bước thu thập cần Internet khi cache chưa có đủ dữ liệu; các bước còn lại có
   thể chạy trên dữ liệu đã lưu.
