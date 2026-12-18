@@ -163,6 +163,11 @@ def giai_doan_phan_tich(cau_hinh: CauHinhDuAn) -> None:
     )
     tep_bang = Path(duong_dan["thu_muc_bang"]) / "tong_hop_quoc_gia.csv"
     bang_quoc_gia.to_csv(tep_bang, index=False, encoding="utf-8")
+    if "gdp_dau_nguoi" in df.columns:
+        _, bang_nhom_gdp = bo.tong_hop_theo_nhom_gdp(df)
+        tep_nhom_gdp = Path(duong_dan["thu_muc_bang"]) / "tong_hop_nhom_gdp.csv"
+        bang_nhom_gdp.to_csv(tep_nhom_gdp, index=False, encoding="utf-8")
+        LOG.info("Phan tich GDP xong: da luu %s", tep_nhom_gdp)
     LOG.info("Phan tich xong: %d dong, %d quoc gia, da luu %s va %s",
              len(df), len(bang_quoc_gia), tep_tom_tat, tep_bang)
 
