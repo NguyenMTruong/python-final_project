@@ -38,12 +38,13 @@ def _tao_bang_sach(tep):
     tep.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(
         [
-            ("W1", 2020, "US", True, 5),
-            ("W2", 2020, "US", False, 1),
-            ("W3", 2021, "VN", True, 2),
-            ("W4", 2021, "VN", False, 4),
+            ("W1", 2020, "US", True, 5, 70000),
+            ("W2", 2020, "US", False, 1, 70000),
+            ("W3", 2021, "VN", True, 2, 3500),
+            ("W4", 2021, "VN", False, 4, 3500),
         ],
-        columns=["work_id", "publication_year", "country_code", "is_oa", "cited_by_count"],
+        columns=["work_id", "publication_year", "country_code", "is_oa",
+                 "cited_by_count", "gdp_dau_nguoi"],
     ).to_csv(tep, index=False)
 
 
@@ -59,10 +60,15 @@ def test_giai_doan_phan_tich_tao_tom_tat_va_bang_quoc_gia(tmp_path):
 
     tom_tat = json.loads(Path(duong_dan["tom_tat"]).read_text(encoding="utf-8"))
     bang = pd.read_csv(Path(duong_dan["thu_muc_bang"]) / "tong_hop_quoc_gia.csv")
+    bang_gdp = pd.read_csv(
+        Path(duong_dan["thu_muc_bang"]) / "tong_hop_nhom_gdp.csv"
+    )
     assert tom_tat["tong_so_dong_quoc_gia_cong_bo"] == 4
     assert tom_tat["quoc_gia_nhieu_cong_bo_nhat"] == "US"
     assert bang["country_code"].tolist() == ["US", "VN"]
     assert bang["so_cong_bo"].tolist() == [2, 2]
+    assert "phan_tich_gdp" in tom_tat
+    assert bang_gdp["so_quoc_gia"].sum() == 2
 
 
 def test_giai_doan_bieu_do_tao_bon_png(tmp_path):

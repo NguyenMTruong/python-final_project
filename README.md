@@ -103,6 +103,20 @@ Các tham số có thể điều chỉnh trong `cau_hinh.yaml`.
   vì ngày không hợp lệ.
 - Xem ô trống là giá trị thiếu nhưng giữ nguyên mã quốc gia `NA` của Namibia.
 
+## Phân tích theo nhóm GDP
+
+Ngoài tổng hợp theo quốc gia, pipeline chia quốc gia thành 4 nhóm GDP theo
+GDP bình quân đầu người: **Cực thấp, Thấp, Trung bình và Cao**.
+
+- Số quốc gia, số công bố, tỷ lệ truy cập mở và GDP trung bình trong từng nhóm.
+- Tương quan Spearman rank giữa GDP và số công bố theo quốc gia.
+- Tương quan Spearman rank giữa GDP và tỷ lệ truy cập mở theo quốc gia.
+
+GDP của mỗi quốc gia được lấy bằng trung bình các năm có dữ liệu, rồi phân nhóm
+theo quartile. Kết quả được ghi trong `ket_qua/tom_tat.json` và
+`ket_qua/bang/tong_hop_nhom_gdp.csv`. Hệ số tương quan mô tả mối liên hệ trong
+dữ liệu và không chứng minh GDP là nguyên nhân.
+
 ## Kết quả chính
 
 Trong lần chạy gần nhất trên dữ liệu đã thu thập:

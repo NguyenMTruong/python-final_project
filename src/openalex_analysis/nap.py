@@ -139,7 +139,7 @@ class ThuThapApi(ABC):
             URL day du.
         """
         return f"{goc}?{urllib.parse.urlencode(tham_so, safe=',:')}"
-    
+
     @staticmethod
     def an_khoa_api(url: str) -> str:
         """Che gia tri api_key trong URL de khong lo khoa ra thong bao loi.
@@ -164,7 +164,7 @@ class ThuThapApi(ABC):
         tam.replace(tep)
 
     def goi_json(self, url: str, timeout: int = 60) -> Any:
-        
+
         """Goi GET toi URL, thu lai khi loi tam thoi.
 
         Tham so:
@@ -277,7 +277,7 @@ class ThuThapOpenAlex(ThuThapApi):
                 if tep.exists():
                     du_lieu = TienIchTepJson.doc_json(tep)
                 else:
-                    du_lieu = self.goi_json(self._url_trang(con_tro, nam, trang), 
+                    du_lieu = self.goi_json(self._url_trang(con_tro, nam, trang),
                                             cfg["timeout_giay"])
                     self.ghi_json(tep, du_lieu)
                     LOG.info("Da tai %s", tep.name)
