@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
 import time
 import urllib.error
 import urllib.parse
@@ -22,6 +21,7 @@ from .lop_co_so import (BoNapDuLieu, DuLieuRongError, LoiCauHinhError,
 
 LOG = logging.getLogger(__name__)
 TEP_CAU_HINH_MAC_DINH = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
+
 
 class TienIchTepJson:
     """Cac phuong thuc tinh dung chung cho bo nap doc tep JSON trong bo dem."""
@@ -86,6 +86,7 @@ class TienIchTepJson:
             raise DuLieuRongError(f"Nguon {ten} khong co dong nao")
         return pd.DataFrame(dong, columns=cot)
 
+
 class ThuThapApi(ABC):
     """Lop co so cho viec thu thap du lieu tu REST API ve bo dem trong data/raw."""
 
@@ -98,6 +99,9 @@ class ThuThapApi(ABC):
 
         Tham so:
             cau_hinh: doi tuong cau hinh da doc.
+
+        Tra ve:
+            None.
 
         Ngoai le:
             LoiCauHinhError: khi thieu nhom nguon_api hoac khoa cua nguon.
@@ -114,13 +118,27 @@ class ThuThapApi(ABC):
 
     @property
     def thu_muc_dem(self) -> Path:
-        """Thu muc bo dem cua nguon, nam trong data/raw."""
+        """Thu muc bo dem cua nguon, nam trong data/raw.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong Path tro toi thu muc bo dem cua nguon.
+
+        Ngoai le:
+            LoiCauHinhError: khi cau_hinh.yaml thieu nhom duong_dan.
+            KeyError: khi thieu khoa thu_muc_raw hoac thu_muc_con.
+        """
         raw = Path(self._cau_hinh.lay("duong_dan")["thu_muc_raw"])
         return raw / self._cfg["thu_muc_con"]
 
     @abstractmethod
     def thu_thap(self) -> list[Path]:
         """Tai cac trang chua co trong bo dem.
+
+        Tham so:
+            Khong co.
 
         Tra ve:
             Danh sach tep bo dem (ca tep cu lan tep moi tai).
@@ -132,23 +150,18 @@ class ThuThapApi(ABC):
     @staticmethod
     def tao_url(goc: str, tham_so: dict[str, Any]) -> str:
         """Ghep duong dan goc va tham so truy van thanh mot URL.
+
         Tham so:
             goc: duong dan API khong kem tham so.
             tham_so: cac cap khoa-gia tri truy van.
+
         Tra ve:
             URL day du.
+
+        Ngoai le:
+            Khong phat ra ngoai le.
         """
         return f"{goc}?{urllib.parse.urlencode(tham_so, safe=',:')}"
-
-    @staticmethod
-    def an_khoa_api(url: str) -> str:
-        """Che gia tri api_key trong URL de khong lo khoa ra thong bao loi.
-        Tham so:
-            url: dia chi co the chua tham so api_key.
-        Tra ve:
-            URL da che khoa.
-        """
-        return re.sub(r"(api_key=)[^&]+", r"\1***", url)
 
     @staticmethod
     def ghi_json(tep: Path, du_lieu: Any) -> None:
@@ -157,6 +170,13 @@ class ThuThapApi(ABC):
         Tham so:
             tep: duong dan dich.
             du_lieu: noi dung co the chuyen sang JSON.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            OSError: khi khong tao duoc thu muc hoac khong ghi duoc tep.
+            TypeError: khi du_lieu khong chuyen sang JSON duoc.
         """
         tep.parent.mkdir(parents=True, exist_ok=True)
         tam = tep.with_suffix(".tmp")
@@ -164,7 +184,6 @@ class ThuThapApi(ABC):
         tam.replace(tep)
 
     def goi_json(self, url: str, timeout: int = 60) -> Any:
-
         """Goi GET toi URL, thu lai khi loi tam thoi.
 
         Tham so:
@@ -186,14 +205,13 @@ class ThuThapApi(ABC):
                     return json.load(phan_hoi)
             except urllib.error.HTTPError as loi:
                 if 400 <= loi.code < 500 and loi.code != 429:
-                    raise LoiKetNoiApiError(
-                        f"API tra ve loi {loi.code}: {self.an_khoa_api(url)}") from loi
+                    raise LoiKetNoiApiError(f"API tra ve loi {loi.code}: {url}") from loi
                 loi_cuoi = loi
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as loi:
                 loi_cuoi = loi
             time.sleep(2 ** lan)
         raise LoiKetNoiApiError(
-            f"Khong goi duoc API sau {self.SO_LAN_THU} lan: {self.an_khoa_api(url)} ({loi_cuoi})")
+            f"Khong goi duoc API sau {self.SO_LAN_THU} lan: {url} ({loi_cuoi})")
 
 
 class ThuThapOpenAlex(ThuThapApi):
@@ -205,6 +223,19 @@ class ThuThapOpenAlex(ThuThapApi):
                      "mailto")
 
     def __init__(self, cau_hinh: CauHinhDuAn) -> None:
+        """Khoi tao bo thu thap OpenAlex va kiem tra khoang nam trong cau hinh.
+
+        Tham so:
+            cau_hinh: doi tuong cau hinh da doc.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu khoa cua nguon, chi khai bao mot trong hai khoa
+                nam_bat_dau va nam_ket_thuc, hai khoa nay khong phai so nguyen,
+                hoac nam_bat_dau lon hon nam_ket_thuc.
+        """
         super().__init__(cau_hinh)
         cac_khoa_nam = ("nam_bat_dau", "nam_ket_thuc")
         co_khoa_nam = [k in self._cfg for k in cac_khoa_nam]
@@ -220,31 +251,22 @@ class ThuThapOpenAlex(ThuThapApi):
         if nam_bat_dau > nam_ket_thuc:
             raise LoiCauHinhError("nam_bat_dau khong duoc lon hon nam_ket_thuc")
 
-    def _url_trang(self, con_tro: str | None, nam: int | None = None, trang: int = 1) -> str:
-        """Dung URL cho mot trang.
+    def _url_trang(self, con_tro: str) -> str:
+        """Dung URL cho mot trang, theo con tro cua trang truoc ("*" cho trang dau).
 
         Tham so:
-            con_tro: con tro cua trang truoc ("*" cho trang dau); bo qua khi lay mau.
-            nam: neu co thi them publication_year:<nam> vao bo loc.
-            trang: so trang, chi dung khi lay mau (co mau_moi_nam trong cau hinh).
+            con_tro: gia tri cursor cua trang can tai.
 
         Tra ve:
-            URL day du.
+            URL day du cua trang, kem api_key neu co trong cau hinh hoac bien moi truong.
         """
-        bo_loc = self._cfg["filter"]
-        if nam is not None:
-            bo_loc = f"{bo_loc},publication_year:{nam}"
         tham_so: dict[str, Any] = {
-            "filter": bo_loc,
+            "filter": self._cfg["filter"],
             "select": self._cfg["select"],
             "per-page": self._cfg["per_page"],
+            "cursor": con_tro,
             "mailto": self._cfg["mailto"],
         }
-        if self._cfg.get("mau_moi_nam"):
-            tham_so.update({"sample": self._cfg["mau_moi_nam"],
-                            "seed": self._cau_hinh.seed, "page": trang})
-        else:
-            tham_so["cursor"] = con_tro
         khoa_api = self._cfg.get("api_key") or os.environ.get("OPENALEX_API_KEY")
         if khoa_api:
             tham_so["api_key"] = khoa_api
@@ -252,6 +274,9 @@ class ThuThapOpenAlex(ThuThapApi):
 
     def thu_thap(self) -> list[Path]:
         """Tai cac trang chua co trong bo dem, dung khi het du lieu hoac het so trang.
+
+        Tham so:
+            Khong co.
 
         Tra ve:
             Danh sach tep bo dem theo thu tu trang.
@@ -277,19 +302,14 @@ class ThuThapOpenAlex(ThuThapApi):
                 if tep.exists():
                     du_lieu = TienIchTepJson.doc_json(tep)
                 else:
-                    du_lieu = self.goi_json(self._url_trang(con_tro, nam, trang),
-                                            cfg["timeout_giay"])
+                    du_lieu = self.goi_json(self._url_trang(con_tro), cfg["timeout_giay"])
                     self.ghi_json(tep, du_lieu)
                     LOG.info("Da tai %s", tep.name)
                     time.sleep(cfg["nghi_giua_cac_lan_goi_giay"])
                 cac_tep.append(tep)
                 con_tro = (du_lieu.get("meta") or {}).get("next_cursor")
-                if not du_lieu.get("results"):
+                if not con_tro or not du_lieu.get("results"):
                     break
-                if not cfg.get("mau_moi_nam"):
-                    con_tro = (du_lieu.get("meta") or {}).get("next_cursor")
-                    if not con_tro:
-                        break
         LOG.info("OpenAlex: %d tep bo dem", len(cac_tep))
         return cac_tep
 
@@ -303,7 +323,15 @@ class ThuThapWorldBank(ThuThapApi):
                      "tep_quoc_gia", "chi_so")
 
     def _url_chi_so(self, ma_chi_so: str, trang: int) -> str:
-        """Dung URL cho mot trang cua mot chi so."""
+        """Dung URL cho mot trang cua mot chi so.
+
+        Tham so:
+            ma_chi_so: ma chi so World Bank, vi du "SP.POP.TOTL".
+            trang: so thu tu trang, tinh tu 1.
+
+        Tra ve:
+            URL day du cua trang.
+        """
         tham_so = {
             "format": self._cfg["format"],
             "date": self._cfg["khoang_nam"],
@@ -331,7 +359,11 @@ class ThuThapWorldBank(ThuThapApi):
         return int(du_lieu[0]["pages"])
 
     def _tai_quoc_gia(self) -> Path:
-        """Tai bang danh sach quoc gia vao data/external neu chua co."""
+        """Tai bang danh sach quoc gia vao data/external neu chua co.
+
+        Tra ve:
+            Duong dan tep danh sach quoc gia.
+        """
         tep = Path(self._cfg["tep_quoc_gia"])
         if not tep.exists():
             url = self.tao_url(self._cfg["url"], {"format": self._cfg["format"],
@@ -342,6 +374,9 @@ class ThuThapWorldBank(ThuThapApi):
 
     def thu_thap(self) -> list[Path]:
         """Tai moi chi so, het cac trang, va bang danh sach quoc gia.
+
+        Tham so:
+            Khong co.
 
         Tra ve:
             Danh sach tep bo dem cua cac chi so.
@@ -393,6 +428,9 @@ class BoNapOpenAlex(TienIchTepJson, BoNapDuLieu):
 
         Tra ve:
             Danh sach dong da lam phang.
+
+        Ngoai le:
+            Khong phat ra ngoai le.
         """
         mo = cong_bo.get("open_access") or {}
         goc = {
@@ -412,6 +450,9 @@ class BoNapOpenAlex(TienIchTepJson, BoNapDuLieu):
 
     def tai(self) -> pd.DataFrame:
         """Doc moi trang trong bo dem va noi cac dong lai thanh mot bang.
+
+        Tham so:
+            Khong co.
 
         Tra ve:
             Bang moi dong la mot cap (cong bo, quoc gia).
@@ -446,6 +487,12 @@ class BoNapWorldBank(TienIchTepJson, BoNapDuLieu):
         Tham so:
             duong_dan_cache: thu muc chua cac tep <chi_so>_trang*.json.
             chi_so: ten cac chi so, cung la ten cot dau ra.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong phat ra ngoai le.
         """
         super().__init__(duong_dan_cache)
         self._chi_so = list(chi_so)
@@ -455,6 +502,9 @@ class BoNapWorldBank(TienIchTepJson, BoNapDuLieu):
 
         Nam duoc doi tu chuoi sang so nguyen vi day la khoa ghep voi OpenAlex.
         Gia tri chi so giu nguyen, ke ca gia tri rong.
+
+        Tham so:
+            Khong co.
 
         Tra ve:
             Bang moi dong la mot cap (quoc gia, nam).
@@ -482,48 +532,50 @@ class BoNapWorldBank(TienIchTepJson, BoNapDuLieu):
                         "ten_quoc_gia": quoc_gia.get("value")})
                     dong[ten] = muc.get("value")
 
-        LOG.info(
-            "World Bank: %d cap (quoc gia, nam)",
-            len(gop)
-        )
+        LOG.info("World Bank: %d cap (quoc gia, nam)", len(gop))
 
-        cot = [
-            "country_code",
-            "publication_year",
-            "ten_quoc_gia",
-            *self._chi_so
-        ]
+        cot = ["country_code", "publication_year", "ten_quoc_gia", *self._chi_so]
+        return self.thanh_bang(list(gop.values()), cot, "worldbank")
 
-        return self.thanh_bang(
-            list(gop.values()),
-            cot,
-            "worldbank"
-        )
 
 class BoGhepNguon:
     """Chua nhieu bo nap va ghep du lieu theo khoa chung."""
 
-    def __init__(
-        self,
-        nguon: list[BoNapDuLieu],
-        khoa_ghep: list[str]
-    ) -> None:
+    def __init__(self, nguon: list[BoNapDuLieu], khoa_ghep: list[str]) -> None:
+        """Khoi tao bo ghep tu cac bo nap va khoa ghep chung.
+
+        Tham so:
+            nguon: cac bo nap; nguon dau la bang ben trai, cac nguon sau
+                lan luot duoc ghep vao.
+            khoa_ghep: ten cac cot khoa dung de ghep.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            LoiDuLieuError: khi co it hon hai nguon.
+        """
         if len(nguon) < 2:
-            raise LoiDuLieuError(
-                "Can it nhat hai nguon de ghep thanh mot bang"
-            )
+            raise LoiDuLieuError("Can it nhat hai nguon de ghep thanh mot bang")
 
         self._nguon = list(nguon)
         self._khoa = list(khoa_ghep)
 
     @classmethod
-    def tu_cau_hinh(
-        cls,
-        cau_hinh: CauHinhDuAn,
-        thu_muc_raw: str | Path
-    ) -> BoGhepNguon:
-        """Dung bo ghep OpenAlex va World Bank tu cau hinh."""
+    def tu_cau_hinh(cls, cau_hinh: CauHinhDuAn, thu_muc_raw: str | Path) -> BoGhepNguon:
+        """Dung bo ghep OpenAlex va World Bank tu cau hinh.
 
+        Tham so:
+            cau_hinh: doi tuong cau hinh da doc.
+            thu_muc_raw: thu muc data/raw chua cac thu muc bo dem cua tung nguon.
+
+        Tra ve:
+            Bo ghep gom bo nap OpenAlex (ben trai) va bo nap World Bank (ben phai).
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu nhom nguon_api hoac nap trong cau hinh.
+            KeyError: khi thieu khoa thu_muc_con, chi_so hoac khoa_ghep.
+        """
         goc = Path(thu_muc_raw)
 
         nguon_api = cau_hinh.lay("nguon_api")
@@ -531,120 +583,127 @@ class BoGhepNguon:
         wb = nguon_api["worldbank"]
 
         nguon: list[BoNapDuLieu] = [
-            BoNapOpenAlex(
-                goc / oa["thu_muc_con"]
-            ),
-            BoNapWorldBank(
-                goc / wb["thu_muc_con"],
-                list(wb["chi_so"])
-            ),
+            BoNapOpenAlex(goc / oa["thu_muc_con"]),
+            BoNapWorldBank(goc / wb["thu_muc_con"], list(wb["chi_so"])),
         ]
-
-        return cls(
-            nguon,
-            list(cau_hinh.lay("nap")["khoa_ghep"])
-        )
+        return cls(nguon, list(cau_hinh.lay("nap")["khoa_ghep"]))
 
     @property
     def khoa_ghep(self) -> list[str]:
+        """Cac cot khoa dung de ghep cac nguon.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Ban sao danh sach ten cot khoa, sua danh sach nay khong anh huong bo ghep.
+
+        Ngoai le:
+            Khong phat ra ngoai le.
+        """
         return list(self._khoa)
 
     def __len__(self) -> int:
+        """So bo nap ben trong bo ghep."""
         return len(self._nguon)
 
     def __getitem__(self, vi_tri: int) -> BoNapDuLieu:
+        """Lay bo nap theo vi tri (0 la nguon ben trai).
+
+        Tham so:
+            vi_tri: chi so cua bo nap trong danh sach nguon.
+
+        Tra ve:
+            Bo nap o vi tri do.
+
+        Ngoai le:
+            IndexError: khi vi_tri vuot pham vi.
+        """
         return self._nguon[vi_tri]
 
     def nap(self) -> pd.DataFrame:
-        """Nap moi nguon va ghep lan luot vao bang nguon dau."""
+        """Nap moi nguon va ghep lan luot vao bang nguon dau.
 
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Bang hop nhat, giu so dong cua nguon dau (ghep trai).
+
+        Ngoai le:
+            ThieuCotError: khi mot bang thieu cot khoa ghep.
+            LoiDuLieuError: khi khoa ghep khong duy nhat o bang ben phai,
+                hoac tep bo dem thieu, hong.
+            DuLieuRongError: khi mot nguon khong co dong nao.
+        """
         bang = self._nguon[0].tai()
 
         for nguon in self._nguon[1:]:
-            bang = self._ghep(
-                bang,
-                nguon.tai(),
-                type(nguon).__name__
-            )
+            bang = self._ghep(bang, nguon.tai(), type(nguon).__name__)
 
         return bang
 
-    def _ghep(
-        self,
-        trai: pd.DataFrame,
-        phai: pd.DataFrame,
-        ten_phai: str
-    ) -> pd.DataFrame:
-        """Ghep trai voi phai bang khoa va kiem tra tinh duy nhat."""
+    def _ghep(self, trai: pd.DataFrame, phai: pd.DataFrame, ten_phai: str) -> pd.DataFrame:
+        """Ghep trai voi phai bang khoa va kiem tra tinh duy nhat.
 
-        thieu = [
-            k for k in self._khoa
-            if k not in trai.columns or k not in phai.columns
-        ]
+        Dung ghep trai (how="left") de giu moi dong cua bang trai, va
+        validate="many_to_one" de bao loi khi khoa ben phai bi trung (neu khong
+        moi dong ben trai se nhan len va so lieu bi dem lap). Cac dong khong khop
+        duoc dem va ghi nhat ky, khong bi loai am tham.
 
+        Tham so:
+            trai: bang ben trai.
+            phai: bang ben phai, moi khoa chi xuat hien mot lan.
+            ten_phai: ten nguon ben phai, dung trong thong bao loi va nhat ky.
+
+        Tra ve:
+            Bang da ghep, cung so dong voi trai.
+
+        Ngoai le:
+            ThieuCotError: khi mot trong hai bang thieu cot khoa ghep.
+            LoiDuLieuError: khi khoa ghep khong duy nhat o bang phai.
+        """
+        thieu = [k for k in self._khoa if k not in trai.columns or k not in phai.columns]
         if thieu:
-            raise ThieuCotError(
-                f"Thieu cot khoa ghep: {', '.join(thieu)}"
-            )
+            raise ThieuCotError(f"Thieu cot khoa ghep: {', '.join(thieu)}")
 
         try:
-            ket_qua = trai.merge(
-                phai,
-                on=self._khoa,
-                how="left",
-                validate="many_to_one",
-                indicator=True
-            )
-
+            ket_qua = trai.merge(phai, on=self._khoa, how="left",
+                                 validate="many_to_one", indicator=True)
         except pd.errors.MergeError as loi:
             raise LoiDuLieuError(
-                f"Khoa ghep {self._khoa} khong duy nhat "
-                f"o nguon {ten_phai}: {loi}"
-            ) from loi
+                f"Khoa ghep {self._khoa} khong duy nhat o nguon {ten_phai}: {loi}") from loi
 
         khong_khop = ket_qua["_merge"] == "left_only"
+        khong_co_ma = int(trai[self._khoa[0]].isna().sum())
+        ma_la = ket_qua.loc[khong_khop, self._khoa[0]].dropna().unique()
 
-        khong_co_ma = int(
-            trai[self._khoa[0]].isna().sum()
-        )
-
-        ma_la = (
-            ket_qua.loc[khong_khop, self._khoa[0]]
-            .dropna()
-            .unique()
-        )
-
-        LOG.info(
-            "Ghep %s: trai %d dong, phai %d dong, ket qua %d dong",
-            ten_phai,
-            len(trai),
-            len(phai),
-            len(ket_qua)
-        )
-
-        LOG.info(
-            "Ghep %s: %d dong khong khop, trong do %d dong "
-            "khong co %s; %d ma khong khop, vi du %s",
-            ten_phai,
-            int(khong_khop.sum()),
-            khong_co_ma,
-            self._khoa[0],
-            len(ma_la),
-            list(ma_la[:10])
-        )
+        LOG.info("Ghep %s: trai %d dong, phai %d dong, ket qua %d dong",
+                 ten_phai, len(trai), len(phai), len(ket_qua))
+        LOG.info("Ghep %s: %d dong khong khop, trong do %d dong khong co %s; "
+                 "%d ma khong khop, vi du %s",
+                 ten_phai, int(khong_khop.sum()), khong_co_ma, self._khoa[0],
+                 len(ma_la), list(ma_la[:10]))
 
         return ket_qua.drop(columns="_merge")
 
-def nap_du_lieu(
-    duong_dan: str | Path
-) -> pd.DataFrame:
-    """Nap cac nguon trong thu muc du lieu thanh mot bang da ghep."""
 
-    cau_hinh = CauHinhDuAn(
-        TEP_CAU_HINH_MAC_DINH
-    )
+def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
+    """Nap cac nguon trong thu muc du lieu thanh mot bang da ghep.
 
-    return BoGhepNguon.tu_cau_hinh(
-        cau_hinh,
-        duong_dan
-    ).nap()
+    Tham so:
+        duong_dan: thu muc data/raw chua bo dem cua OpenAlex va World Bank.
+
+    Tra ve:
+        Bang hop nhat, moi dong la mot cap (cong bo, quoc gia cua tac gia),
+        kem cac cot ten_quoc_gia, dan_so, gdp_dau_nguoi tu World Bank.
+
+    Ngoai le:
+        LoiCauHinhError: khi cau_hinh.yaml khong ton tai hoac thieu nhom can dung.
+        LoiDuLieuError: khi thieu tep bo dem, tep hong hoac khoa ghep khong duy nhat.
+        DuLieuRongError: khi mot nguon khong co dong nao.
+        ThieuCotError: khi mot nguon thieu cot khoa ghep.
+    """
+    cau_hinh = CauHinhDuAn(TEP_CAU_HINH_MAC_DINH)   # 1. doc cau_hinh.yaml
+    bo_ghep = BoGhepNguon.tu_cau_hinh(cau_hinh, duong_dan)   # 2. dung bo ghep tu cau hinh
+    return bo_ghep.nap()                             # 3. nap va ghep cac nguon
