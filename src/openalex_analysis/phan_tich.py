@@ -108,7 +108,147 @@ class BoPhanTichCongBo:
             "quoc_gia_ty_le_oa_thap_nhat": str(bang_du_nguong.loc[idx_oa_min, "country_code"]),
             "ty_le_oa_thap_nhat_pct": float(bang_du_nguong.loc[idx_oa_min, "ty_le_truy_cap_mo_pct"]),
         }
+        if "gdp_dau_nguoi" in df.columns:
+            ket_qua["phan_tich_gdp"] = self.phan_tich_gdp(df)
         return ket_qua
+
+    def tong_hop_theo_nhom_gdp(self, df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Chia cac quoc gia thanh 4 nhom theo GDP va tong hop cong bo/OA."""
+        if df.empty:
+            raise DuLieuRongError("Khong the phan nhom GDP tren bang du lieu rong.")
+        thieu = [c for c in ("country_code", "publication_year", "gdp_dau_nguoi",
+                             "work_id", "is_oa") if c not in df.columns]
+        if thieu:
+            raise ThieuCotError(f"Thieu cot de phan tich GDP: {thieu}")
+
+        cap_quoc_gia_nam = (
+            df.dropna(subset=["country_code", "gdp_dau_nguoi"])
+            .drop_duplicates(["country_code", "publication_year"])
+        )
+        if cap_quoc_gia_nam.empty:
+            raise DuLieuRongError("Khong co du lieu GDP dau nguoi de phan nhom quoc gia.")
+
+        bang_gdp = (
+            cap_quoc_gia_nam.groupby("country_code", as_index=False)["gdp_dau_nguoi"]
+            .mean()
+            .rename(columns={"gdp_dau_nguoi": "gdp_trung_binh"})
+        )
+        ten_nhom = ["Cuc thap", "Thap", "Trung binh", "Cao"]
+        thu_tu_gdp = bang_gdp["gdp_trung_binh"].rank(method="average")
+        try:
+            bang_gdp["nhom_gdp"] = pd.qcut(
+                thu_tu_gdp,
+                q=4,
+                labels=ten_nhom,
+                duplicates="drop",
+            )
+        except ValueError:
+            bang_gdp["nhom_gdp"] = pd.Categorical(
+                ["Thap"] * len(bang_gdp),
+                categories=ten_nhom,
+                ordered=True,
+            )
+
+        df_nhom = df.merge(
+            bang_gdp[["country_code", "nhom_gdp", "gdp_trung_binh"]],
+            on="country_code",
+            how="inner",
+        )
+        if df_nhom.empty:
+            raise DuLieuRongError("Khong co dong cong bo nao co du lieu GDP.")
+
+        bang_nhom = (
+            df_nhom.groupby("nhom_gdp", observed=False)
+            .agg(
+                so_quoc_gia=("country_code", "nunique"),
+                so_cong_bo=("work_id", "count"),
+                so_truy_cap_mo=("is_oa", "sum"),
+                gdp_trung_binh=("gdp_trung_binh", "mean"),
+            )
+            .reset_index()
+        )
+        mau_so_cong_bo = bang_nhom["so_cong_bo"].to_numpy(dtype=float)
+        mau_truy_cap_mo = bang_nhom["so_truy_cap_mo"].to_numpy(dtype=float)
+        bang_nhom["ty_le_truy_cap_mo_pct"] = np.round(
+            np.divide(
+                mau_truy_cap_mo,
+                mau_so_cong_bo,
+                out=np.zeros_like(mau_so_cong_bo),
+                where=mau_so_cong_bo > 0,
+            ) * 100.0,
+            2,
+        )
+        bang_nhom["gdp_trung_binh"] = np.round(
+            bang_nhom["gdp_trung_binh"].to_numpy(dtype=float), 2
+        )
+        return bang_gdp, bang_nhom
+
+    def phan_tich_gdp(self, df: pd.DataFrame) -> dict[str, object]:
+        """Tong hop va do tuong quan giua GDP, so cong bo va ty le truy cap mo."""
+        bang_gdp, bang_nhom = self.tong_hop_theo_nhom_gdp(df)
+
+        bang_quoc_gia = (
+            df.groupby("country_code", as_index=False)
+            .agg(
+                so_cong_bo=("work_id", "count"),
+                ty_le_truy_cap_mo_pct=("is_oa", "mean"),
+            )
+        )
+        bang_quoc_gia["ty_le_truy_cap_mo_pct"] = np.round(
+            bang_quoc_gia["ty_le_truy_cap_mo_pct"].to_numpy(dtype=float) * 100.0,
+            2,
+        )
+        bang_quoc_gia = bang_quoc_gia.merge(
+            bang_gdp[["country_code", "gdp_trung_binh"]],
+            on="country_code",
+            how="inner",
+        )
+
+        tuong_quan_cong_bo = (
+            bang_quoc_gia["gdp_trung_binh"].rank().corr(
+                bang_quoc_gia["so_cong_bo"].rank()
+            )
+            if (bang_quoc_gia["gdp_trung_binh"].nunique() > 1
+                and bang_quoc_gia["so_cong_bo"].nunique() > 1)
+            else None
+        )
+        tuong_quan_oa = (
+            bang_quoc_gia["gdp_trung_binh"].rank().corr(
+                bang_quoc_gia["ty_le_truy_cap_mo_pct"].rank()
+            )
+            if (bang_quoc_gia["gdp_trung_binh"].nunique() > 1
+                and bang_quoc_gia["ty_le_truy_cap_mo_pct"].nunique() > 1)
+            else None
+        )
+
+        co_du_nhom = bang_nhom["so_quoc_gia"] > 0
+        bang_co_du_nhom = bang_nhom[co_du_nhom]
+        ty_le_cao_nhat = float(bang_co_du_nhom["ty_le_truy_cap_mo_pct"].max())
+        ty_le_thap_nhat = float(bang_co_du_nhom["ty_le_truy_cap_mo_pct"].min())
+
+        return {
+            "so_nhom_gdp": 4,
+            "bang_nhom_gdp": [
+                {str(k): (None if pd.isna(v) else v.item() if hasattr(v, "item") else v)
+                 for k, v in dong.items()}
+                for dong in bang_nhom.to_dict("records")
+            ],
+            "tuong_quan_spearman_gdp_so_cong_bo": (
+                None if tuong_quan_cong_bo is None
+                else round(float(tuong_quan_cong_bo), 4)
+            ),
+            "tuong_quan_spearman_gdp_ty_le_oa": (
+                None if tuong_quan_oa is None
+                else round(float(tuong_quan_oa), 4)
+            ),
+            "chenh_lech_ty_le_oa_cao_thap_pct": round(
+                ty_le_cao_nhat - ty_le_thap_nhat, 2
+            ),
+            "chu_thich": (
+                "GDP phan nhom theo bo tu phan vi GDP trung binh cua tung quoc gia; "
+                "he so tuong quan la Spearman rank va khong dong nghia voi quan he nhan qua."
+            ),
+        }
 
 
 def _tao_bo_phan_tich() -> BoPhanTichCongBo:
