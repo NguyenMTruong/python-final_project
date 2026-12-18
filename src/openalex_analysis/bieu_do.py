@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 from .cau_hinh import CauHinhDuAn
 from .lop_co_so import DuLieuRongError, LoiCauHinhError, ThieuCotError
@@ -16,11 +18,12 @@ LOG = logging.getLogger(__name__)
 
 
 class BoVeBieuDo:
-    """Ve bon bieu do (so cong bo va ty le truy cap mo, theo quoc gia va theo nam) ra tep PNG."""
+    """Ve cac bieu do cong bo, truy cap mo va GDP ra tep PNG."""
 
     COT_BAT_BUOC = ("work_id", "publication_year", "country_code", "is_oa", "cited_by_count")
     TEN_TEP = ("h1_so_cong_bo_theo_quoc_gia.png", "h2_so_cong_bo_theo_nam.png",
-               "h3_ty_le_oa_theo_quoc_gia.png", "h4_ty_le_oa_dan_dau_va_con_lai.png")
+               "h3_ty_le_oa_theo_quoc_gia.png", "h4_ty_le_oa_dan_dau_va_con_lai.png",
+               "h5_cong_bo_va_oa_theo_nhom_gdp.png")
     DPI_TOI_THIEU = 150
 
     def __init__(self, bo_phan_tich: BoPhanTichCongBo, top_n: int,
@@ -158,12 +161,12 @@ class BoVeBieuDo:
         return bang[[c for c in (ten_dan_dau, ten_con_lai) if c in bang.columns]]
 
     def ve(self, df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
-        """Ve ca bon bieu do va luu vao thu_muc_ra; tao thu muc neu chua co.
+        """Ve cac bieu do va luu vao thu_muc_ra; tao thu muc neu chua co.
         Tham so:
             df: bang da lam sach (khong bi sua).
             thu_muc_ra: thu muc chua cac tep PNG.
         Tra ve:
-            Danh sach duong dan bon tep PNG, theo thu tu h1 den h4.
+            Danh sach duong dan tep PNG, theo thu tu h1 den h5.
         Ngoai le:
             DuLieuRongError: khi bang rong hoac cot bat buoc toan gia tri thieu.
             ThieuCotError: khi thieu cot bat buoc.
@@ -175,13 +178,15 @@ class BoVeBieuDo:
 
         thu_muc = Path(thu_muc_ra)
         thu_muc.mkdir(parents=True, exist_ok=True)
-        h1, h2, h3, h4 = (thu_muc / ten for ten in self.TEN_TEP)
+        h1, h2, h3, h4, h5 = (thu_muc / ten for ten in self.TEN_TEP)
         cac_tep = [
             self._ve_so_cong_bo_theo_quoc_gia(top, nhan, h1),
             self._ve_so_cong_bo_theo_nam(self.so_cong_bo_theo_nam(df), nhan, h2),
             self._ve_ty_le_oa_theo_quoc_gia(top, nhan, ty_le_chung, h3),
             self._ve_ty_le_oa_theo_nhom(self.ty_le_oa_theo_nhom(df), ty_le_chung, h4),
         ]
+        if "gdp_dau_nguoi" in df.columns:
+            cac_tep.append(self._ve_nhom_gdp(df, h5))
         LOG.info("Ve bieu do: %d dong vao, %d tep PNG trong %s", len(df), len(cac_tep), thu_muc)
         return cac_tep
 
@@ -194,6 +199,67 @@ class BoVeBieuDo:
         hinh.savefig(tep, dpi=self.dpi)
         LOG.info("Da luu %s", tep)
         return tep
+
+    def _ve_nhom_gdp(self, df: pd.DataFrame, tep: Path) -> Path:
+        """Ve so cong bo va ty le truy cap mo theo nhom GDP."""
+        _, bang_nhom = self._bo_phan_tich.tong_hop_theo_nhom_gdp(df)
+        thu_tu = ["Cuc thap", "Thap", "Trung binh", "Cao"]
+        bang_nhom = (
+            bang_nhom.set_index("nhom_gdp")
+            .reindex([ten for ten in thu_tu if ten in bang_nhom["nhom_gdp"].values])
+            .reset_index()
+        )
+
+        hinh = Figure(figsize=(10, 6), layout="constrained")
+        truc = hinh.add_subplot()
+        vi_tri = np.arange(len(bang_nhom))
+        rong = 0.38
+        truc.bar(
+            vi_tri - rong / 2,
+            bang_nhom["so_cong_bo"],
+            width=rong,
+            color="#3b6ea8",
+            label="Số công bố",
+        )
+        truc2 = truc.twinx()
+        truc2.plot(
+            vi_tri,
+            bang_nhom["ty_le_truy_cap_mo_pct"],
+            color="#c0392b",
+            marker="o",
+            linewidth=2,
+            label="Tỷ lệ truy cập mở",
+        )
+        truc.set_xticks(vi_tri, bang_nhom["nhom_gdp"])
+        truc.set_xlabel("Nhóm GDP bình quân đầu người")
+        truc.set_ylabel("Số công bố")
+        truc2.set_ylabel("Tỷ lệ truy cập mở (%)")
+        truc2.set_ylim(0, 100)
+        truc.set_title("Số công bố và tỷ lệ truy cập mở theo nhóm GDP")
+
+        for vi_tri_so, gia_tri in zip(
+            vi_tri - rong / 2,
+            bang_nhom["so_cong_bo"],
+        ):
+            truc.text(vi_tri_so, gia_tri, f"{int(gia_tri)}",
+                      ha="center", va="bottom", fontsize=9)
+        for vi_tri_oa, gia_tri in zip(
+            vi_tri,
+            bang_nhom["ty_le_truy_cap_mo_pct"],
+        ):
+            truc2.text(vi_tri_oa, gia_tri + 2, f"{gia_tri:.1f}%",
+                       ha="center", va="bottom", color="#c0392b", fontsize=9)
+
+        truc.legend(
+            [
+                Patch(facecolor="#3b6ea8", label="Số công bố"),
+                Line2D([0], [0], color="#c0392b", marker="o",
+                       linewidth=2, label="Tỷ lệ truy cập mở"),
+            ],
+            ["Số công bố", "Tỷ lệ truy cập mở"],
+            loc="upper left",
+        )
+        return self._luu(hinh, tep)
 
     def _ve_so_cong_bo_theo_quoc_gia(self, top: pd.DataFrame, nhan: dict[str, str],
                                      tep: Path) -> Path:
