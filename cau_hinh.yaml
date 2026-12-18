@@ -55,6 +55,9 @@ lam_sach:
   cot_khong_duoc_rong: [work_id, publication_year]
   # mot cong bo chi tinh mot lan cho moi quoc gia
   khoa_trung: [work_id, country_code]
+  # ngay xuat ban co dang YYYY-<gia tri nay> la ngay gia khi nguon chi biet nam
+  # (khoang 19% so dong, ky vong ~0,3% neu ngay phan bo deu), coi la khong xac dinh
+  ngay_khong_chinh_xac: "01-01"
   # cac cach viet quoc gia khac ten chinh thuc cua World Bank (chu thuong, khong dau cham cuoi)
   bi_danh_quoc_gia:
     usa: US
@@ -92,5 +95,7 @@ phan_tich:
   nguong_cong_bo_toi_thieu: 30
 
 bieu_do:
-  so_quoc_gia_duong: 5
+  # do phan giai tep PNG, de bai yeu cau tu 150 tro len
   dpi: 150
+  # so quoc gia dan dau ve tren bieu do duong theo nam (nhieu duong qua thi kho doc)
+  so_quoc_gia_duong: 5
