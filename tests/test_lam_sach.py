@@ -14,8 +14,8 @@ import pandas as pd
 import pytest
 
 from openalex_analysis import lam_sach, thong_ke_lam_sach
-from openalex_analysis.lam_sach import ChuanHoaQuocGia
-from openalex_analysis.lop_co_so import DuLieuRongError, ThieuCotError
+from openalex_analysis.lam_sach import BoLamSach, ChuanHoaQuocGia
+from openalex_analysis.lop_co_so import DuLieuRongError, LoiCauHinhError, ThieuCotError
 
 MAU = Path(__file__).parent / "du_lieu_mau" / "lam_sach_mau.csv"
 
@@ -107,6 +107,41 @@ def test_chuan_hoa_quoc_gia_nhieu_cach_viet(chuoi):
     chuan_hoa = ChuanHoaQuocGia({"usa": "US", "u.s.a": "US", "united states of america": "US"})
 
     assert chuan_hoa.suy_ma(chuoi) == "US"
+
+
+@pytest.mark.parametrize("chuoi, ma", [
+    ("Tsinghua University, Beijing, China, 100084", "CN"),   # ma buu chinh dung sau ten nuoc
+    ("Georgia Tech, Atlanta, Georgia, USA", "US"),           # doan cuoi duoc xet truoc
+    ("Rai | Dept of CS, Hanoi, Vietnam, Room 2", "VN"),      # dia chi dau la rac, dung dia chi sau
+])
+def test_chuan_hoa_quoc_gia_quet_moi_doan(chuoi, ma):
+    chuan_hoa = ChuanHoaQuocGia({"china": "CN", "usa": "US", "georgia": "GE", "vietnam": "VN"})
+
+    assert chuan_hoa.suy_ma(chuoi) == ma
+
+
+def test_chuan_hoa_quoc_gia_khong_khop_chuoi_con():
+    chuan_hoa = ChuanHoaQuocGia({"india": "IN"})
+
+    assert chuan_hoa.suy_ma("Purdue University, Indiana") is None
+
+
+def test_lam_sach_ngay_gia_thanh_nat(bang_mau):
+    """Dong 4 (W2, JP) duoc giu sau lam sach; doi ngay thanh 01-01 thi phai thanh NaT."""
+    bang = bang_mau.copy()
+    bang.loc[4, "publication_date"] = "2021-01-01"
+
+    sau = lam_sach(bang)
+
+    assert pd.isna(sau.loc[4, "publication_date"])
+    assert sau.loc[7, "publication_date"] == pd.Timestamp("2022-01-10")   # thang 1 nhung khong phai ngay 1
+    assert thong_ke_lam_sach(bang, sau)["kieu_sai"] == 2                   # 1 ngay hong + 1 ngay gia
+
+
+@pytest.mark.parametrize("gia_tri", ["1-1", "2021-01-01", "ngay"])
+def test_bo_lam_sach_ngay_khong_chinh_xac_sai_dang(gia_tri):
+    with pytest.raises(LoiCauHinhError):
+        BoLamSach({}, [], [], [], [], [], ngay_khong_chinh_xac=gia_tri)
 
 
 @pytest.mark.parametrize("chuoi", ["Rai", "", "refer to the report for detailed contributions"])
