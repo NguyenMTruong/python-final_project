@@ -30,7 +30,7 @@ nguon_api:
     nghi_giua_cac_lan_goi_giay: 0.2
     thu_muc_con: openalex
     mailto: "sinhvien@student.hcmus.edu.vn"
-    api_key: bnTvomud75NJY93ZWooJeJ
+    api_key: 
   worldbank:
     url: "https://api.worldbank.org/v2/country"
     format: "json"
