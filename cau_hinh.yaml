@@ -92,5 +92,7 @@ phan_tich:
   nguong_cong_bo_toi_thieu: 30
 
 bieu_do:
-  so_quoc_gia_duong: 5
+  # do phan giai tep PNG, de bai yeu cau tu 150 tro len
   dpi: 150
+  # so quoc gia dan dau ve tren bieu do duong theo nam (nhieu duong qua thi kho doc)
+  so_quoc_gia_duong: 5
