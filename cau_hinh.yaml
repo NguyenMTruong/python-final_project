@@ -13,6 +13,8 @@ duong_dan:
   thu_muc_bang: ket_qua/bang
   interim_merged: data/interim/du_lieu_hop_nhat.csv
   processed: data/processed/du_lieu_sach.csv
+  # so dong tho, so dong sach va thong_ke_lam_sach, de giai doan phan-tich ghi vao tom_tat.json
+  thong_ke_lam_sach: data/interim/thong_ke_lam_sach.json
   tom_tat: ket_qua/tom_tat.json
   nhat_ky: ket_qua/nhat_ky.log
 
