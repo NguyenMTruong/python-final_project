@@ -1,4 +1,4 @@
-# Phan cong
+# Phân công
 
 | MSSV | Họ tên | Mô-dun va lớp phụ trách | Số commit |
 |---|---|---|---|
