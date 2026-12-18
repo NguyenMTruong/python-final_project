@@ -1,5 +1,3 @@
-"""Ve cac bieu do tra loi cau hoi phan tich tu bang da lam sach va luu ra tep PNG."""
-
 from __future__ import annotations
 
 import logging
@@ -50,13 +48,10 @@ class BoVeBieuDo:
     @classmethod
     def tu_cau_hinh(cls, cau_hinh: CauHinhDuAn) -> BoVeBieuDo:
         """Dung bo ve bieu do tu nhom phan_tich va bieu_do cua cau hinh.
-
         Tham so:
             cau_hinh: doi tuong cau hinh da doc.
-
         Tra ve:
             Bo ve bieu do.
-
         Ngoai le:
             LoiCauHinhError: khi thieu nhom hoac khoa can dung.
         """
@@ -78,10 +73,8 @@ class BoVeBieuDo:
     @staticmethod
     def nhan_quoc_gia(df: pd.DataFrame) -> dict[str, str]:
         """Lap bang ma quoc gia -> ten quoc gia (theo World Bank) de ghi nhan tren bieu do.
-
         Tham so:
             df: bang da lam sach; cot ten_quoc_gia co the thieu hoac khong co.
-
         Tra ve:
             Tu dien ma ISO2 -> ten. Ma khong co ten thi khong co trong tu dien.
         """
@@ -93,10 +86,8 @@ class BoVeBieuDo:
 
     def kiem_tra(self, df: pd.DataFrame) -> None:
         """Kiem tra bang dau vao truoc khi ve.
-
         Tham so:
             df: bang da lam sach.
-
         Ngoai le:
             DuLieuRongError: khi bang rong hoac mot cot bat buoc toan gia tri thieu.
             ThieuCotError: khi thieu cot bat buoc.
@@ -112,13 +103,10 @@ class BoVeBieuDo:
 
     def xep_hang_quoc_gia(self, df: pd.DataFrame) -> pd.DataFrame:
         """Tong hop theo quoc gia, sap giam dan theo so cong bo.
-
         Tham so:
             df: bang da lam sach.
-
         Tra ve:
             Bang moi dong mot quoc gia, cot nhu BoPhanTichCongBo.tong_hop_theo.
-
         Ngoai le:
             DuLieuRongError: khi bang rong hoac cot bat buoc toan gia tri thieu.
             ThieuCotError: khi thieu cot bat buoc.
@@ -128,14 +116,11 @@ class BoVeBieuDo:
 
     def so_cong_bo_theo_nam(self, df: pd.DataFrame) -> pd.DataFrame:
         """Dem so cong bo moi nam cua cac quoc gia dan dau (so_quoc_gia_duong nuoc).
-
         Tham so:
             df: bang da lam sach.
-
         Tra ve:
             Bang chi so la nam, moi cot mot ma quoc gia theo thu tu xep hang;
             nam quoc gia khong co cong bo nao ghi 0.
-
         Ngoai le:
             DuLieuRongError: khi bang rong hoac cot bat buoc toan gia tri thieu.
             ThieuCotError: khi thieu cot bat buoc.
@@ -152,14 +137,11 @@ class BoVeBieuDo:
 
     def ty_le_oa_theo_nhom(self, df: pd.DataFrame) -> pd.DataFrame:
         """Tinh ty le truy cap mo moi nam cua nhom top_n quoc gia va nhom con lai.
-
         Tham so:
             df: bang da lam sach.
-
         Tra ve:
             Bang chi so la nam, mot hoac hai cot (nhom dan dau, nhom con lai), don vi %;
             nam nhom khong co cong bo nao ghi NaN.
-
         Ngoai le:
             DuLieuRongError: khi bang rong hoac cot bat buoc toan gia tri thieu.
             ThieuCotError: khi thieu cot bat buoc.
@@ -177,14 +159,11 @@ class BoVeBieuDo:
 
     def ve(self, df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
         """Ve ca bon bieu do va luu vao thu_muc_ra; tao thu muc neu chua co.
-
         Tham so:
             df: bang da lam sach (khong bi sua).
             thu_muc_ra: thu muc chua cac tep PNG.
-
         Tra ve:
             Danh sach duong dan bon tep PNG, theo thu tu h1 den h4.
-
         Ngoai le:
             DuLieuRongError: khi bang rong hoac cot bat buoc toan gia tri thieu.
             ThieuCotError: khi thieu cot bat buoc.
@@ -291,14 +270,11 @@ class BoVeBieuDo:
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
     """Ve cac bieu do tra loi cau hoi phan tich va luu ra tep PNG.
-
     Tham so:
         df: bang du lieu da lam sach, khong bi sua.
         thu_muc_ra: thu muc chua cac tep PNG; chi ghi vao thu muc nay.
-
     Tra ve:
         Danh sach duong dan cac tep PNG da ghi.
-
     Ngoai le:
         DuLieuRongError: khi df rong hoac cot bat buoc toan gia tri thieu.
         ThieuCotError: khi df thieu cot bat buoc.
