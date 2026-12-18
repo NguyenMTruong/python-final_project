@@ -21,8 +21,11 @@ nguon_api:
     url: "https://api.openalex.org/works"
     filter: "concepts.id:C41008148,publication_year:2020-2025"
     select: "id,publication_date,publication_year,open_access,cited_by_count,authorships"
-    per_page: 200
-    so_trang_toi_da: 110
+    per_page: 100
+    so_trang_toi_da: 100
+    nam_bat_dau: 2020
+    nam_ket_thuc: 2025
+    mau_moi_nam: 10000
     timeout_giay: 30
     nghi_giua_cac_lan_goi_giay: 0.2
     thu_muc_con: openalex
