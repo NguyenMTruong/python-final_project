@@ -40,7 +40,8 @@ Pipeline thực hiện lần lượt:
    `data/processed/du_lieu_sach.csv`.
 3. `phan-tich`: tổng hợp theo quốc gia, ghi `ket_qua/tom_tat.json` và
    `ket_qua/bang/tong_hop_quoc_gia.csv`.
-4. `bieu-do`: tạo bốn biểu đồ PNG trong `ket_qua/hinh/`.
+4. `bieu-do`: tạo năm biểu đồ PNG trong `ket_qua/hinh/`, gồm ba góc quốc gia/năm
+   và một biểu đồ tổng hợp theo nhóm GDP.
 
 Có thể chạy riêng một công đoạn bằng cách thay `tat-ca` bằng `nap`,
 `lam-sach`, `phan-tich` hoặc `bieu-do`. Các công đoạn sau cần tệp đầu ra của
@@ -102,6 +103,20 @@ Các tham số có thể điều chỉnh trong `cau_hinh.yaml`.
 - Chuyển ngày xuất bản không hợp lệ thành giá trị thiếu; không loại bản ghi chỉ
   vì ngày không hợp lệ.
 - Xem ô trống là giá trị thiếu nhưng giữ nguyên mã quốc gia `NA` của Namibia.
+
+## Phân tích theo nhóm GDP
+
+Ngoài tổng hợp theo quốc gia, pipeline chia quốc gia thành 4 nhóm GDP theo
+GDP bình quân đầu người: **Cực thấp, Thấp, Trung bình và Cao**.
+
+- Số quốc gia, số công bố, tỷ lệ truy cập mở và GDP trung bình trong từng nhóm.
+- Tương quan Spearman rank giữa GDP và số công bố theo quốc gia.
+- Tương quan Spearman rank giữa GDP và tỷ lệ truy cập mở theo quốc gia.
+
+GDP của mỗi quốc gia được lấy bằng trung bình các năm có dữ liệu, rồi phân nhóm
+theo quartile. Kết quả được ghi trong `ket_qua/tom_tat.json` và
+`ket_qua/bang/tong_hop_nhom_gdp.csv`. Hệ số tương quan mô tả mối liên hệ trong
+dữ liệu và không chứng minh GDP là nguyên nhân.
 
 ## Kết quả chính
 
