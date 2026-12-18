@@ -134,3 +134,36 @@ def test_tao_bo_phan_tich_khong_phu_thuoc_thu_muc_chay(tmp_path, monkeypatch):
     bo = _tao_bo_phan_tich()
 
     assert bo._top_n == 10
+
+
+@pytest.fixture
+def bang_gdp() -> pd.DataFrame:
+    return pd.DataFrame([
+        {"country_code": "US", "publication_year": 2020,
+         "gdp_dau_nguoi": 70000, "work_id": "W1", "is_oa": True, "cited_by_count": 10},
+        {"country_code": "US", "publication_year": 2021,
+         "gdp_dau_nguoi": 71000, "work_id": "W2", "is_oa": True, "cited_by_count": 12},
+        {"country_code": "CN", "publication_year": 2020,
+         "gdp_dau_nguoi": 12000, "work_id": "W3", "is_oa": False, "cited_by_count": 8},
+        {"country_code": "IN", "publication_year": 2020,
+         "gdp_dau_nguoi": 2200, "work_id": "W4", "is_oa": False, "cited_by_count": 2},
+        {"country_code": "VN", "publication_year": 2020,
+         "gdp_dau_nguoi": 3500, "work_id": "W5", "is_oa": True, "cited_by_count": 4},
+    ])
+
+
+def test_phan_nhom_gdp_tao_bon_nhom_va_thong_ke(bang_gdp):
+    _, bang_nhom = BoPhanTichCongBo().tong_hop_theo_nhom_gdp(bang_gdp)
+
+    assert bang_nhom["nhom_gdp"].tolist() == ["Cuc thap", "Thap", "Trung binh", "Cao"]
+    assert bang_nhom["so_quoc_gia"].sum() == 4
+    assert bang_nhom["so_cong_bo"].sum() == 5
+
+
+def test_phan_tich_gdp_co_tuong_quan_va_bang_nhom(bang_gdp):
+    ket_qua = BoPhanTichCongBo().phan_tich_gdp(bang_gdp)
+
+    assert ket_qua["so_nhom_gdp"] == 4
+    assert len(ket_qua["bang_nhom_gdp"]) == 4
+    assert "tuong_quan_spearman_gdp_so_cong_bo" in ket_qua
+    assert "tuong_quan_spearman_gdp_ty_le_oa" in ket_qua
