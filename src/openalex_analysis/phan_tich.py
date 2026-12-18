@@ -1,3 +1,5 @@
+"""Phân tích dữ liệu công bố khoa học và mức độ truy cập mở."""
+
 import numpy as np
 import pandas as pd
 
@@ -5,21 +7,39 @@ from .cau_hinh import CauHinhDuAn
 from .lop_co_so import DuLieuRongError, ThieuCotError
 from .nap import TEP_CAU_HINH_MAC_DINH
 
+
 class BoPhanTichCongBo:
+    """Tổng hợp chỉ số công bố, truy cập mở và phân tích theo GDP."""
+
     def __init__(self, nguong_toi_thieu: int = 30, top_n: int = 10) -> None:
+        """Khởi tạo bộ phân tích.
+
+        Args:
+            nguong_toi_thieu: Số công bố tối thiểu để một quốc gia được xét
+                khi tìm tỷ lệ truy cập mở cao nhất và thấp nhất.
+            top_n: Số quốc gia có lượng công bố cao nhất dùng trong các chỉ số
+                nhóm dẫn đầu.
+        """
         self._nguong_toi_thieu = nguong_toi_thieu
         self._top_n = top_n
 
     def tong_hop_theo(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
-        """Tong hop so luong cong bo, ty le truy cap mo va trich dan theo nhom.
-        Tham so:
-            df: DataFrame da lam sach.
-            theo: danh sach ten cot dung de nhom.
-        Tra ve:
-            DataFrame tong hop moi dong la mot nhom, sap giam dan theo so cong bo.
-        Ngoai le:
-            DuLieuRongError: khi df rong hoac cot work_id, is_oa toan gia tri thieu.
-            ThieuCotError: khi thieu cot trong theo hoac cot tinh toan.
+        """Tổng hợp số công bố, tỷ lệ truy cập mở và trích dẫn theo nhóm.
+
+        Args:
+            df: DataFrame đã làm sạch, gồm các cột `work_id`, `is_oa`,
+                `cited_by_count` và các cột nhóm.
+            theo: Danh sách tên cột dùng để nhóm dữ liệu.
+
+        Returns:
+            DataFrame mỗi dòng là một nhóm, sắp xếp giảm dần theo số công bố.
+            Các chỉ số gồm số công bố, số và tỷ lệ truy cập mở, cùng số trích
+            dẫn trung bình và trung vị.
+
+        Raises:
+            DuLieuRongError: Nếu DataFrame rỗng hoặc `work_id`/`is_oa` chỉ có
+                giá trị thiếu.
+            ThieuCotError: Nếu danh sách nhóm rỗng hoặc thiếu cột cần thiết.
         """
         if df.empty:
             raise DuLieuRongError("Khong the tong hop tren bang du lieu rong.")
@@ -55,25 +75,36 @@ class BoPhanTichCongBo:
 
     @staticmethod
     def ty_le_oa_pct(df: pd.DataFrame) -> float | None:
-        """Tinh ty le truy cap mo (phan tram), bo qua o thieu.
-        Tham so:
-            df: bang co cot is_oa.
-        Tra ve:
-            Ty le lam tron 2 chu so, hoac None khi bang rong.
+        """Tính tỷ lệ truy cập mở theo phần trăm, bỏ qua giá trị thiếu.
+
+        Args:
+            df: DataFrame có cột `is_oa`.
+
+        Returns:
+            Tỷ lệ phần trăm được làm tròn đến hai chữ số thập phân; `None`
+            nếu DataFrame rỗng.
         """
         if df.empty:
             return None
         return round(float(df["is_oa"].astype(float).mean()) * 100.0, 2)
 
     def tra_loi(self, df: pd.DataFrame) -> dict[str, object]:
-        """Tinh cac chi so chinh tra loi cau hoi phan tich.
-        Tham so:
-            df: DataFrame da lam sach.
-        Tra ve:
-            Tu dien cac con so va chuoi tra loi cau hoi phan tich.
-        Ngoai le:
-            DuLieuRongError: khi df rong.
-            ThieuCotError: khi thieu cot bat buoc.
+        """Tính các chỉ số chính để trả lời câu hỏi phân tích.
+
+        Args:
+            df: DataFrame đã làm sạch, có các cột cần thiết để tổng hợp theo
+                quốc gia. Nếu có `gdp_dau_nguoi`, kết quả cũng bao gồm phân
+                tích GDP.
+
+        Returns:
+            Từ điển chứa tổng số công bố, số quốc gia, tỷ lệ truy cập mở,
+            các chỉ số về nhóm quốc gia dẫn đầu và, nếu có dữ liệu GDP,
+            kết quả phân tích GDP.
+
+        Raises:
+            DuLieuRongError: Nếu DataFrame rỗng hoặc dữ liệu bắt buộc không
+                có giá trị để tổng hợp.
+            ThieuCotError: Nếu thiếu cột bắt buộc để tổng hợp.
         """
         bang_qg = self.tong_hop_theo(df, ["country_code"])
         tong_dong = int(len(df))
@@ -116,7 +147,25 @@ class BoPhanTichCongBo:
         return ket_qua
 
     def tong_hop_theo_nhom_gdp(self, df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Chia quoc gia thanh 4 nhom GDP va tong hop cong bo, OA."""
+        """Chia quốc gia thành các nhóm GDP và tổng hợp công bố, truy cập mở.
+
+        Mỗi quốc gia được xếp nhóm theo GDP bình quân đầu người qua các năm
+        có dữ liệu; các ngưỡng nhóm được xác định bằng tứ phân vị.
+
+        Args:
+            df: DataFrame có các cột `country_code`, `publication_year`,
+                `gdp_dau_nguoi`, `work_id` và `is_oa`.
+
+        Returns:
+            Cặp DataFrame gồm (1) GDP bình quân và nhóm của từng quốc gia,
+            (2) số quốc gia, số công bố, số công bố truy cập mở, tỷ lệ truy
+            cập mở và GDP bình quân của từng nhóm.
+
+        Raises:
+            DuLieuRongError: Nếu DataFrame rỗng, không có GDP hợp lệ hoặc
+                không có công bố ghép được với dữ liệu GDP.
+            ThieuCotError: Nếu thiếu một trong các cột bắt buộc.
+        """
         if df.empty:
             raise DuLieuRongError("Khong the phan nhom GDP tren bang du lieu rong.")
         cot_can = ("country_code", "publication_year", "gdp_dau_nguoi",
@@ -177,7 +226,24 @@ class BoPhanTichCongBo:
         return bang_gdp, bang_nhom
 
     def phan_tich_gdp(self, df: pd.DataFrame) -> dict[str, object]:
-        """Tinh tuong quan GDP voi so cong bo va ty le truy cap mo."""
+        """Phân tích mối liên hệ giữa GDP, số công bố và tỷ lệ truy cập mở.
+
+        Tính tương quan Spearman giữa GDP bình quân đầu người và các chỉ số
+        theo quốc gia, đồng thời so sánh tỷ lệ truy cập mở giữa các nhóm GDP.
+        Các tương quan mô tả mức độ liên hệ, không chứng minh quan hệ nhân quả.
+
+        Args:
+            df: DataFrame có dữ liệu công bố và các cột GDP cần thiết.
+
+        Returns:
+            Từ điển gồm bảng tổng hợp theo nhóm GDP, các hệ số tương quan
+            Spearman, độ chênh tỷ lệ truy cập mở giữa nhóm cao nhất và thấp
+            nhất, cùng chú thích phương pháp.
+
+        Raises:
+            DuLieuRongError: Nếu không có dữ liệu phù hợp để phân tích GDP.
+            ThieuCotError: Nếu thiếu cột bắt buộc.
+        """
         bang_gdp, bang_nhom = self.tong_hop_theo_nhom_gdp(df)
         bang_qg = (
             df.groupby("country_code", as_index=False)
@@ -234,36 +300,50 @@ class BoPhanTichCongBo:
             ),
         }
 
+
 def _tao_bo_phan_tich() -> BoPhanTichCongBo:
-    """Khoi tao BoPhanTichCongBo tu cau hinh du an."""
+    """Tạo bộ phân tích với ngưỡng và số nhóm đọc từ cấu hình dự án.
+
+    Returns:
+        Bộ phân tích được cấu hình theo mục `phan_tich`.
+    """
     cfg = CauHinhDuAn(TEP_CAU_HINH_MAC_DINH).lay("phan_tich")
     return BoPhanTichCongBo(
         nguong_toi_thieu=int(cfg.get("nguong_cong_bo_toi_thieu", 30)),
         top_n=int(cfg.get("top_n_quoc_gia", 10)),
     )
 
+
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
-    """Tong hop so lieu theo cac cot duoc chi dinh.
-    Tham so:
-        df: bang du lieu da lam sach.
-        theo: danh sach ten cot dung de nhom.
-    Tra ve:
-        Bang moi, moi dong la mot nhom, kem cac cot thong ke mo ta.
-    Ngoai le:
-        ThieuCotError: khi mot ten cot trong theo khong co trong df.
-        DuLieuRongError: khi df rong.
+    """Hàm tiện ích tổng hợp dữ liệu theo các cột được chỉ định.
+
+    Args:
+        df: DataFrame đã làm sạch.
+        theo: Danh sách tên cột dùng để nhóm dữ liệu.
+
+    Returns:
+        DataFrame thống kê theo nhóm; xem
+        :meth:`BoPhanTichCongBo.tong_hop_theo` để biết các cột kết quả.
+
+    Raises:
+        DuLieuRongError: Nếu DataFrame rỗng hoặc dữ liệu bắt buộc không hợp lệ.
+        ThieuCotError: Nếu danh sách nhóm rỗng hoặc thiếu cột cần thiết.
     """
     return _tao_bo_phan_tich().tong_hop_theo(df, theo)
 
 
 def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
-    """Tra loi cau hoi phan tich bang cac con so cu the.
-    Tham so:
-        df: bang du lieu da lam sach.
-    Tra ve:
-        Tu dien cac chi so chinh phuc vu tom_tat.json va bao cao.
-    Ngoai le:
-        ThieuCotError: khi df thieu cot bat buoc.
-        DuLieuRongError: khi df rong.
+    """Hàm tiện ích tính các chỉ số trả lời câu hỏi phân tích.
+
+    Args:
+        df: DataFrame đã làm sạch.
+
+    Returns:
+        Từ điển các chỉ số chính dùng cho `tom_tat.json` và báo cáo; xem
+        :meth:`BoPhanTichCongBo.tra_loi` để biết chi tiết.
+
+    Raises:
+        DuLieuRongError: Nếu DataFrame rỗng hoặc dữ liệu bắt buộc không hợp lệ.
+        ThieuCotError: Nếu thiếu cột cần thiết để tính các chỉ số.
     """
     return _tao_bo_phan_tich().tra_loi(df)
