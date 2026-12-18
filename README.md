@@ -105,29 +105,17 @@ Các tham số có thể điều chỉnh trong `cau_hinh.yaml`.
 
 ## Phân tích theo nhóm GDP
 
-Ngoài tổng hợp theo quốc gia, pipeline phân nhóm quốc gia theo GDP bình quân
-đầu người để xem sự khác biệt về số công bố và tỷ lệ truy cập mở. Với dữ liệu
-hiện tại, các quốc gia được chia thành 4 nhóm:
+Ngoài tổng hợp theo quốc gia, pipeline chia quốc gia thành 4 nhóm GDP theo
+GDP bình quân đầu người: **Cực thấp, Thấp, Trung bình và Cao**.
 
-- **Cực thấp**
-- **Thấp**
-- **Trung bình**
-- **Cao**
-
-GDP của mỗi quốc gia được lấy bằng trung bình GDP bình quân đầu người trên các
-năm có dữ liệu; sau đó phân loại bằng thứ hạng GDP và chia thành tư phần. Kết quả
-được ghi trong `ket_qua/tom_tat.json` và
-`ket_qua/bang/tong_hop_nhom_gdp.csv`.
-
-Phân tích bổ sung:
-
-- Tỷ lệ truy cập mở trung bình của mỗi nhóm GDP.
-- Số công bố, số quốc gia và GDP trung bình trong từng nhóm.
+- Số quốc gia, số công bố, tỷ lệ truy cập mở và GDP trung bình trong từng nhóm.
 - Tương quan Spearman rank giữa GDP và số công bố theo quốc gia.
 - Tương quan Spearman rank giữa GDP và tỷ lệ truy cập mở theo quốc gia.
 
-Các hệ số tương quan mô tả mối liên hệ trong dữ liệu, không chứng minh GDP là
-nguyên nhân trực tiếp của số công bố hoặc tỷ lệ truy cập mở.
+GDP của mỗi quốc gia được lấy bằng trung bình các năm có dữ liệu, rồi phân nhóm
+theo quartile. Kết quả được ghi trong `ket_qua/tom_tat.json` và
+`ket_qua/bang/tong_hop_nhom_gdp.csv`. Hệ số tương quan mô tả mối liên hệ trong
+dữ liệu và không chứng minh GDP là nguyên nhân.
 
 ## Kết quả chính
 
