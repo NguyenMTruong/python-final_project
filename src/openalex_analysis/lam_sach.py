@@ -7,8 +7,9 @@ import re
 
 import pandas as pd
 
+
 from .cau_hinh import CauHinhDuAn
-from .lop_co_so import DuLieuRongError, ThieuCotError
+from .lop_co_so import DuLieuRongError, LoiCauHinhError, ThieuCotError
 from .nap import TEP_CAU_HINH_MAC_DINH
 
 LOG = logging.getLogger(__name__)
@@ -58,7 +59,12 @@ class ChuanHoaQuocGia:
         return chuoi
 
     def suy_ma(self, chuoi_dia_chi: str) -> str | None:
-        """Suy ma quoc gia tu phan sau dau phay cuoi cua moi dia chi.
+        """Suy ma quoc gia tu cac doan (tach bang dau phay) cua moi dia chi.
+
+        Xet tung doan tu phai sang trai vi ten nuoc thuong dung cuoi, nhung co the
+        bi ma buu chinh hay ten thanh pho dung sau (vi du "..., Beijing, China, 100084").
+        Moi doan phai khop nguyen ven mot ten trong bang tra, khong tim chuoi con,
+        de "Indiana" khong bi nham thanh "India".
 
         Tham so:
             chuoi_dia_chi: mot hoac nhieu dia chi noi bang " | ".
@@ -67,10 +73,10 @@ class ChuanHoaQuocGia:
             Ma ISO2 cua dia chi dau tien suy duoc, hoac None neu khong suy duoc.
         """
         for dia_chi in chuoi_dia_chi.split(" | "):
-            ten = dia_chi.split(",")[-1]
-            ten_chuan_hoa = self.chuan_hoa_chuoi(ten)
-            if ten_chuan_hoa in self._bang_tra:
-                return self._bang_tra[ten_chuan_hoa]
+            for doan in reversed(dia_chi.split(",")):
+                ten_chuan_hoa = self.chuan_hoa_chuoi(doan)
+                if ten_chuan_hoa in self._bang_tra:
+                    return self._bang_tra[ten_chuan_hoa]
         return None
 
     def __len__(self) -> int:
@@ -83,7 +89,8 @@ class BoLamSach:
 
     def __init__(self, bi_danh: dict[str, str], khoa_ghep: list[str],
                  cot_world_bank: list[str], cot_bat_buoc: list[str],
-                 cot_khong_duoc_rong: list[str], khoa_trung: list[str]) -> None:
+                 cot_khong_duoc_rong: list[str], khoa_trung: list[str],
+                 ngay_khong_chinh_xac: str | None = None) -> None:
         """Khoi tao bo lam sach.
 
         Tham so:
@@ -93,13 +100,24 @@ class BoLamSach:
             cot_bat_buoc: cac cot bang dau vao phai co.
             cot_khong_duoc_rong: cac cot khong duoc toan gia tri thieu.
             khoa_trung: cac cot xac dinh ban ghi trung.
+            ngay_khong_chinh_xac: dang "MM-DD" cua ngay gia (nguon chi biet nam), vi du
+                "01-01"; ngay co dang nay bi coi la khong xac dinh. None de bo qua buoc nay.
+
+        Ngoai le:
+            LoiCauHinhError: khi ngay_khong_chinh_xac khong dung dang "MM-DD".
         """
+        if ngay_khong_chinh_xac is not None and not re.fullmatch(r"\d{2}-\d{2}",
+                                                                 ngay_khong_chinh_xac):
+            raise LoiCauHinhError(
+                f"lam_sach.ngay_khong_chinh_xac phai co dang MM-DD, nhan duoc "
+                f"{ngay_khong_chinh_xac!r}")
         self._bi_danh = dict(bi_danh)
         self._khoa_ghep = list(khoa_ghep)
         self._cot_world_bank = list(cot_world_bank)
         self._cot_bat_buoc = list(cot_bat_buoc)
         self._cot_khong_duoc_rong = list(cot_khong_duoc_rong)
         self._khoa_trung = list(khoa_trung)
+        self._ngay_khong_chinh_xac = ngay_khong_chinh_xac
 
     @classmethod
     def tu_cau_hinh(cls, cau_hinh: CauHinhDuAn) -> BoLamSach:
@@ -118,7 +136,8 @@ class BoLamSach:
                    ["ten_quoc_gia", *chi_so],
                    cfg["cot_bat_buoc"],
                    cfg["cot_khong_duoc_rong"],
-                   cfg["khoa_trung"])
+                   cfg["khoa_trung"],
+                   cfg.get("ngay_khong_chinh_xac"))
 
     @property
     def khoa_trung(self) -> list[str]:
@@ -175,7 +194,8 @@ class BoLamSach:
         2. Dien lai cac cot World Bank cho dong vua co ma, lay tu dong khac cung (quoc gia, nam).
         3. Gia tri thieu: bo dong van khong co country_code (khong dong gop vao so sanh quoc gia).
         4. Ban ghi trung: bo trung theo (work_id, country_code), giu dong dau.
-        5. Kieu du lieu: publication_date chuyen sang kieu ngay; ngay hong thanh NaT.
+        5. Kieu du lieu: publication_date chuyen sang kieu ngay; ngay hong, va ngay gia
+           (dang ngay_khong_chinh_xac, vi du YYYY-01-01 khi nguon chi biet nam), thanh NaT.
 
         Tham so:
             df: bang hop nhat tu nap_du_lieu.
@@ -201,10 +221,19 @@ class BoLamSach:
         LOG.info("Gia tri thieu: bo %d dong khong co country_code", int(khong_ma.sum()))
 
         trung = bang.duplicated(self.khoa_trung)
+        LOG.info("Ban ghi trung: bo %d dong trung theo %s, thuoc %d cong bo "
+                 "(khau nap tach moi tac gia mot dong)", int(trung.sum()), self.khoa_trung,
+                 bang.loc[trung, "work_id"].nunique())
         bang = bang[~trung]
-        LOG.info("Ban ghi trung: bo %d dong trung theo %s", int(trung.sum()), self.khoa_trung)
 
-        bang["publication_date"] = pd.to_datetime(bang["publication_date"], errors="coerce")
+        ngay = pd.to_datetime(bang["publication_date"], errors="coerce")
+        hong = ngay.isna() & bang["publication_date"].notna()
+        ngay_gia = pd.Series(False, index=bang.index)
+        if self._ngay_khong_chinh_xac is not None:
+            ngay_gia = ngay.dt.strftime("%m-%d") == self._ngay_khong_chinh_xac
+        bang["publication_date"] = ngay.mask(ngay_gia)
+        LOG.info("Kieu du lieu: %d ngay khong doc duoc, %d ngay gia dang %s chuyen thanh NaT",
+                 int(hong.sum()), int(ngay_gia.sum()), self._ngay_khong_chinh_xac)
 
         LOG.info("Lam sach: vao %d dong, ra %d dong, bo %d dong",
                  so_dong_vao, len(bang), so_dong_vao - len(bang))
@@ -224,6 +253,7 @@ class BoLamSach:
         gia_tri_thieu = int(ma_moi.isna().sum()) #số dòng country_code vẫn thiếu SAU khi suy mã
         # suy_quoc_gia chi lap cho trong (fillna), nen so dong duoc lap = so NaN truoc - so NaN sau
         so_dong_duoc_dien = int(truoc["country_code"].isna().sum()) - gia_tri_thieu
+        # kieu_sai: o publication_date thanh NaT sau lam sach (ngay hong + ngay gia)
         ngay_hong = (sau["publication_date"].isna().sum()
                      - truoc.loc[sau.index, "publication_date"].isna().sum())
         return {
