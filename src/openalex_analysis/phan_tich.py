@@ -3,10 +3,9 @@ import pandas as pd
 
 from .cau_hinh import CauHinhDuAn
 from .lop_co_so import DuLieuRongError, ThieuCotError
-
+from .nap import TEP_CAU_HINH_MAC_DINH
 
 class BoPhanTichCongBo:
-    
     def __init__(self, nguong_toi_thieu: int = 30, top_n: int = 10) -> None:
         self._nguong_toi_thieu = nguong_toi_thieu
         self._top_n = top_n
@@ -17,9 +16,9 @@ class BoPhanTichCongBo:
             df: DataFrame da lam sach.
             theo: danh sach ten cot dung de nhom.
         Tra ve:
-            DataFrame tong hop moi dong la mot nhom.
+            DataFrame tong hop moi dong la mot nhom, sap giam dan theo so cong bo.
         Ngoai le:
-            DuLieuRongError: khi df rong.
+            DuLieuRongError: khi df rong hoac cot work_id, is_oa toan gia tri thieu.
             ThieuCotError: khi thieu cot trong theo hoac cot tinh toan.
         """
         if df.empty:
@@ -30,6 +29,9 @@ class BoPhanTichCongBo:
         thieu = [c for c in cot_can if c not in df.columns]
         if thieu:
             raise ThieuCotError(f"Thieu cot de tong hop: {thieu}")
+        for cot in ("work_id", "is_oa"):
+            if df[cot].isna().all():
+                raise DuLieuRongError(f"Cot {cot} toan gia tri thieu, khong the tong hop.")
 
         nhom = (
             df.groupby(theo, dropna=False)
@@ -41,13 +43,27 @@ class BoPhanTichCongBo:
             )
             .reset_index()
         )
-        nhom["ty_le_truy_cap_mo_pct"] = np.round(
-            (nhom["so_truy_cap_mo"].to_numpy(dtype=float) / nhom["so_cong_bo"].to_numpy(dtype=float)) * 100.0,
-            2,
-        )
-        nhom["trich_dan_trung_binh"] = np.round(nhom["trich_dan_trung_binh"].to_numpy(dtype=float), 2)
-        nhom = nhom.sort_values(by="so_cong_bo", ascending=False).reset_index(drop=True)
+        so_oa = nhom["so_truy_cap_mo"].to_numpy(dtype=float)
+        so_bai = nhom["so_cong_bo"].to_numpy(dtype=float)
+        nhom["ty_le_truy_cap_mo_pct"] = np.round(so_oa / so_bai * 100.0, 2)
+        nhom["trich_dan_trung_binh"] = np.round(
+            nhom["trich_dan_trung_binh"].to_numpy(dtype=float), 2)
+        # them cot nhom vao khoa sap xep de thu tu on dinh khi hai nhom bang so cong bo
+        nhom = nhom.sort_values(by=["so_cong_bo", *theo],
+                                ascending=[False] + [True] * len(theo)).reset_index(drop=True)
         return nhom
+
+    @staticmethod
+    def ty_le_oa_pct(df: pd.DataFrame) -> float | None:
+        """Tinh ty le truy cap mo (phan tram), bo qua o thieu.
+        Tham so:
+            df: bang co cot is_oa.
+        Tra ve:
+            Ty le lam tron 2 chu so, hoac None khi bang rong.
+        """
+        if df.empty:
+            return None
+        return round(float(df["is_oa"].astype(float).mean()) * 100.0, 2)
 
     def tra_loi(self, df: pd.DataFrame) -> dict[str, object]:
         """Tinh cac chi so chinh tra loi cau hoi phan tich.
@@ -61,7 +77,7 @@ class BoPhanTichCongBo:
         """
         bang_qg = self.tong_hop_theo(df, ["country_code"])
         tong_dong = int(len(df))
-        ty_le_oa_chung = float(np.round(np.mean(df["is_oa"].to_numpy(dtype=float)) * 100.0, 2))
+        ty_le_oa_chung = self.ty_le_oa_pct(df)
 
         qg_dan_dau = str(bang_qg.iloc[0]["country_code"])
         so_cong_bo_dan_dau = int(bang_qg.iloc[0]["so_cong_bo"])
@@ -72,8 +88,13 @@ class BoPhanTichCongBo:
         bang_du_nguong = bang_qg[bang_qg["so_cong_bo"] >= self._nguong_toi_thieu]
         if bang_du_nguong.empty:
             bang_du_nguong = bang_qg
-        idx_oa_max = int(bang_du_nguong["ty_le_truy_cap_mo_pct"].idxmax())
-        idx_oa_min = int(bang_du_nguong["ty_le_truy_cap_mo_pct"].idxmin())
+        dong_oa_cao = bang_du_nguong.loc[bang_du_nguong["ty_le_truy_cap_mo_pct"].idxmax()]
+        dong_oa_thap = bang_du_nguong.loc[bang_du_nguong["ty_le_truy_cap_mo_pct"].idxmin()]
+
+        la_dan_dau = df["country_code"].isin(bang_qg.head(self._top_n)["country_code"])
+        oa_dan_dau = self.ty_le_oa_pct(df[la_dan_dau])
+        oa_con_lai = self.ty_le_oa_pct(df[~la_dan_dau])
+        chenh_lech = None if oa_con_lai is None else round(oa_dan_dau - oa_con_lai, 2)
 
         ket_qua: dict[str, object] = {
             "tong_so_dong_quoc_gia_cong_bo": tong_dong,
@@ -82,22 +103,23 @@ class BoPhanTichCongBo:
             "quoc_gia_nhieu_cong_bo_nhat": qg_dan_dau,
             "so_cong_bo_quoc_gia_dan_dau": so_cong_bo_dan_dau,
             "ty_trong_top_n_quoc_gia_pct": ty_trong_top_n,
-            "quoc_gia_ty_le_oa_cao_nhat": str(bang_du_nguong.loc[idx_oa_max, "country_code"]),
-            "ty_le_oa_cao_nhat_pct": float(bang_du_nguong.loc[idx_oa_max, "ty_le_truy_cap_mo_pct"]),
-            "quoc_gia_ty_le_oa_thap_nhat": str(bang_du_nguong.loc[idx_oa_min, "country_code"]),
-            "ty_le_oa_thap_nhat_pct": float(bang_du_nguong.loc[idx_oa_min, "ty_le_truy_cap_mo_pct"]),
+            "quoc_gia_ty_le_oa_cao_nhat": str(dong_oa_cao["country_code"]),
+            "ty_le_oa_cao_nhat_pct": float(dong_oa_cao["ty_le_truy_cap_mo_pct"]),
+            "quoc_gia_ty_le_oa_thap_nhat": str(dong_oa_thap["country_code"]),
+            "ty_le_oa_thap_nhat_pct": float(dong_oa_thap["ty_le_truy_cap_mo_pct"]),
+            "ty_le_oa_nhom_dan_dau_pct": oa_dan_dau,
+            "ty_le_oa_cac_nuoc_con_lai_pct": oa_con_lai,
+            "chenh_lech_oa_dan_dau_so_voi_con_lai_diem_pct": chenh_lech,
         }
         return ket_qua
 
-
 def _tao_bo_phan_tich() -> BoPhanTichCongBo:
-    """Khoi tao BoPhanTichCongBo"""
-    cfg = CauHinhDuAn("cau_hinh.yaml").lay("phan_tich")
+    """Khoi tao BoPhanTichCongBo tu cau hinh du an."""
+    cfg = CauHinhDuAn(TEP_CAU_HINH_MAC_DINH).lay("phan_tich")
     return BoPhanTichCongBo(
         nguong_toi_thieu=int(cfg.get("nguong_cong_bo_toi_thieu", 30)),
         top_n=int(cfg.get("top_n_quoc_gia", 10)),
     )
-
 
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     """Tong hop so lieu theo cac cot duoc chi dinh.
