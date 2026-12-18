@@ -6,8 +6,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
-from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 
 from .cau_hinh import CauHinhDuAn
 from .lop_co_so import DuLieuRongError, LoiCauHinhError, ThieuCotError
@@ -250,14 +248,13 @@ class BoVeBieuDo:
             truc2.text(vi_tri_oa, gia_tri + 2, f"{gia_tri:.1f}%",
                        ha="center", va="bottom", color="#c0392b", fontsize=9)
 
+        handles_cot, nhan_cot = truc.get_legend_handles_labels()
+        handles_duong, nhan_duong = truc2.get_legend_handles_labels()
         truc.legend(
-            [
-                Patch(facecolor="#3b6ea8", label="Số công bố"),
-                Line2D([0], [0], color="#c0392b", marker="o",
-                       linewidth=2, label="Tỷ lệ truy cập mở"),
-            ],
-            ["Số công bố", "Tỷ lệ truy cập mở"],
+            handles_cot + handles_duong,
+            nhan_cot + nhan_duong,
             loc="upper left",
+            frameon=True,
         )
         return self._luu(hinh, tep)
 
