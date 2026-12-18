@@ -40,7 +40,8 @@ Pipeline thực hiện lần lượt:
    `data/processed/du_lieu_sach.csv`.
 3. `phan-tich`: tổng hợp theo quốc gia, ghi `ket_qua/tom_tat.json` và
    `ket_qua/bang/tong_hop_quoc_gia.csv`.
-4. `bieu-do`: tạo bốn biểu đồ PNG trong `ket_qua/hinh/`.
+4. `bieu-do`: tạo năm biểu đồ PNG trong `ket_qua/hinh/`, gồm ba góc quốc gia/năm
+   và một biểu đồ tổng hợp theo nhóm GDP.
 
 Có thể chạy riêng một công đoạn bằng cách thay `tat-ca` bằng `nap`,
 `lam-sach`, `phan-tich` hoặc `bieu-do`. Các công đoạn sau cần tệp đầu ra của
