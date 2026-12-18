@@ -26,15 +26,15 @@ TEN_TEP = list(BoVeBieuDo.TEN_TEP)
 def bang_mau() -> pd.DataFrame:
     """Bang da lam sach nho, du cac cot bat buoc va cot ten_quoc_gia."""
     cot = ["work_id", "publication_year", "country_code", "is_oa", "cited_by_count",
-           "ten_quoc_gia"]
+           "ten_quoc_gia", "gdp_dau_nguoi"]
     dong = [
-        ("W1", 2020, "US", True, 5, "United States"),
-        ("W2", 2020, "US", False, 1, "United States"),
-        ("W3", 2021, "US", True, 2, "United States"),
-        ("W4", 2020, "US", True, 0, "United States"),
-        ("W5", 2020, "VN", False, 3, "Viet Nam"),
-        ("W6", 2021, "VN", True, 4, "Viet Nam"),
-        ("W1", 2020, "JP", True, 5, None),
+        ("W1", 2020, "US", True, 5, "United States", 70000),
+        ("W2", 2020, "US", False, 1, "United States", 70000),
+        ("W3", 2021, "US", True, 2, "United States", 71000),
+        ("W4", 2020, "US", True, 0, "United States", 70000),
+        ("W5", 2020, "VN", False, 3, "Viet Nam", 3500),
+        ("W6", 2021, "VN", True, 4, "Viet Nam", 3500),
+        ("W1", 2020, "JP", True, 5, None, 40000),
     ]
     return pd.DataFrame(dong, columns=cot)
 
@@ -147,6 +147,16 @@ def test_ty_le_oa_theo_nhom_khong_co_nhom_con_lai(bang_mau, bo_ve):
 
 def test_nhan_quoc_gia_bo_qua_ma_khong_co_ten(bang_mau):
     assert BoVeBieuDo.nhan_quoc_gia(bang_mau) == {"US": "United States", "VN": "Viet Nam"}
+
+
+def test_ve_nhom_gdp_tao_png(bang_mau, tmp_path, bo_ve):
+    tep = tmp_path / "h5_cong_bo_va_oa_theo_nhom_gdp.png"
+
+    ket_qua = bo_ve._ve_nhom_gdp(bang_mau, tep)
+
+    assert ket_qua == tep
+    assert tep.is_file()
+    assert tep.stat().st_size > 0
 
 
 def test_bo_ve_bieu_do_dpi_duoi_150():
