@@ -1,0 +1,1026 @@
+% !TEX program = xelatex
+% =============================================================================
+% BAO_CAO.tex - Bao cao do an cuoi ky MTH10605, nhom 16.
+%
+% Bien dich (tu thu muc goc cua kho):
+%     cd tai_lieu && latexmk -xelatex BAO_CAO.tex && latexmk -c && cd ..
+%
+% - Moi con so lay tu ket_qua/tom_tat.json cua lan chay cuoi
+%   (python chay.py --giai-doan tat-ca). Sua so o day thi sua ca SLIDE.tex.
+% - Hinh chen truc tiep tu ../ket_qua/hinh/ (duong dan tuong doi).
+% - So do lop o muc 4 giu giong het so do o trang 5 cua SLIDE.tex.
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- THONG TIN CAN DIEN -----------------------------------------------
+\newcommand{\MaLop}{\textcolor{red}{[ĐIỀN MÃ LỚP]}}
+
+% ---------- Phong chu (tieng Viet qua fontspec, bien dich bang xelatex) ------
+\usepackage{fontspec}
+\IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}}{%
+  \IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}}{%
+    \setmainfont{Times New Roman}}}
+\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont{DejaVu Sans Mono}[Scale=0.85]}{}
+\IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}[Scale=0.9]}{}
+% Phong rieng cho so do lop: giu so do giong het nhau o BAO_CAO.tex va SLIDE.tex
+\IfFontExistsTF{TeX Gyre Termes}{\newfontfamily\FontSoDo{TeX Gyre Termes}}{%
+  \IfFontExistsTF{Liberation Serif}{\newfontfamily\FontSoDo{Liberation Serif}}{%
+    \newfontfamily\FontSoDo{Times New Roman}}}
+
+% ---------- Goi ---------------------------------------------------------------
+\usepackage[a4paper,top=2.3cm,bottom=2.3cm,left=2.5cm,right=2.0cm,
+            headheight=14pt]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multicol}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf,labelsep=period,skip=4pt]{caption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.multipart,calc}
+\usepackage[hidelinks,unicode]{hyperref}
+
+% ---------- Mau ---------------------------------------------------------------
+\definecolor{xanhdam}{HTML}{1F4E79}
+\definecolor{mauvien}{HTML}{3B6EA8}
+\definecolor{maunen}{HTML}{DCE8F5}
+\definecolor{mautruutuong}{HTML}{FFF2CC}
+\definecolor{mauloi}{HTML}{F9DEDC}
+\definecolor{mauloivien}{HTML}{B03A2E}
+\definecolor{nenhop}{HTML}{F3F6FA}
+
+% ---------- Tieng Viet: ten nhan, khong ngat tu -------------------------------
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\hyphenpenalty=10000
+\exhyphenpenalty=1000
+\emergencystretch=3em
+\tolerance=2000
+
+% ---------- Dinh dang tieu de muc va dau/chan trang --------------------------
+\titleformat{\section}{\Large\bfseries\color{xanhdam}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{xanhdam}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Nhóm 16 — MTH10605}
+\fancyhead[R]{\small Phân tích công bố khoa học và truy cập mở theo quốc gia}
+\fancyfoot[C]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt,leftmargin=1.4em}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+
+% ---------- Lenh tien ich -----------------------------------------------------
+% \code: chu may danh chu; cho phep xuong dong sau dau gach duoi khi ten qua dai
+\newcommand{\GachDuoi}{\textunderscore\penalty100\hspace{0pt}}
+\DeclareRobustCommand{\code}[1]{{\ttfamily\let\_\GachDuoi #1}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% Hop ghi cau hoi phan tich
+\newcommand{\HopCauHoi}[1]{%
+  \begin{center}
+  \fcolorbox{mauvien}{nenhop}{\parbox{0.93\linewidth}{\vspace{3pt}#1\vspace{3pt}}}
+  \end{center}}
+
+% Nut lop trong so do (dung chung cho SLIDE.tex):
+%   \Lop[kieu]{ten nut}{toa do}{phan tieu de}{phan phuong thuc}
+\newcommand{\Lop}[5][lop]{%
+  \node[#1] (#2) at (#3) {\begin{tabular}{@{}c@{}}#4\end{tabular}%
+    \nodepart{two}\begin{tabular}{@{}l@{}}#5\end{tabular}};}
+\newcommand{\KhuonMau}[1]{{\fontsize{6.5}{7.5}\selectfont «#1»}}
+\newcommand{\Tep}[1]{{\fontsize{6.5}{7.5}\selectfont\color{black!55}\ttfamily #1}}
+\newcommand{\Pt}[1]{{\ttfamily\fontsize{7}{8.4}\selectfont #1}}
+\newcommand{\PtTT}[1]{{\ttfamily\itshape\fontsize{7}{8.4}\selectfont #1}}
+
+\pdfstringdefDisableCommands{\def\code#1{#1}\def\_{_}}
+\hypersetup{pdftitle={Phân tích công bố khoa học và truy cập mở theo quốc gia},
+            pdfauthor={Nhóm 16}}
+
+\begin{document}
+
+% =============================================================================
+% BIA (khong tinh trang)
+% =============================================================================
+\begin{titlepage}
+\centering
+{\large ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\\[2pt]
+TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN\\[2pt]
+\textbf{KHOA TOÁN – TIN HỌC}\par}
+\vspace{1.6cm}
+{\large Học phần MTH10605 — Python cho Khoa học Dữ liệu\par}
+\vspace{4pt}
+{\large Mã lớp: \MaLop\par}
+\vspace{2.2cm}
+{\large BÁO CÁO ĐỒ ÁN CUỐI KỲ\par}
+\vspace{0.5cm}
+{\color{xanhdam}\LARGE\bfseries PHÂN TÍCH CÔNG BỐ KHOA HỌC\\[4pt]
+VÀ TRUY CẬP MỞ THEO QUỐC GIA\par}
+\vspace{0.5cm}
+{\large Lĩnh vực Khoa học máy tính, giai đoạn 2020–2025\\[2pt]
+Dữ liệu OpenAlex và World Bank\par}
+\vspace{2.2cm}
+{\Large\bfseries Nhóm 16\par}
+\vspace{0.5cm}
+{\large
+\begin{tabular}{ll}
+\toprule
+\textbf{MSSV} & \textbf{Họ và tên} \\
+\midrule
+22110166 & Ngô Quốc Phương \\
+22110101 & Trần Lâm \\
+22110030 & Nguyễn Đình Nhật Cường \\
+22110246 & Nguyễn Minh Trường \\
+\bottomrule
+\end{tabular}\par}
+\vfill
+{\large Thành phố Hồ Chí Minh, tháng 12 năm 2026\par}
+\end{titlepage}
+
+\setcounter{page}{1}
+
+% =============================================================================
+\section{Câu hỏi phân tích và lý do chọn}
+% =============================================================================
+
+\HopCauHoi{\textbf{Câu hỏi phân tích.} Trong lĩnh vực Khoa học máy tính (OpenAlex concept
+\code{C41008148}), giai đoạn 2020–2025, số lượng công bố và tỷ lệ truy cập mở phân bố như
+thế nào giữa các quốc gia, và mức chênh lệch giữa nhóm quốc gia dẫn đầu với các quốc gia
+còn lại ra sao?}
+
+\textbf{Lý do chọn.}
+\begin{itemize}
+  \item \textbf{Khoa học máy tính} là lĩnh vực của nhóm, có lượng công bố lớn và gần như
+  quốc gia nào cũng tham gia, nên một mẫu vài chục nghìn bài đã đủ để so sánh nhiều nước.
+  OpenAlex gắn concept \code{C41008148} cho lĩnh vực này, nên chỉ cần một bộ lọc của API là
+  lấy được dữ liệu và người khác tải lại được đúng như vậy.
+  \item \textbf{Giai đoạn 2020–2025} là sáu năm gần nhất: đủ dài để thấy xu hướng theo năm
+  mà vẫn phản ánh tình hình hiện tại. Khoảng năm này trùng với khoảng năm lấy dân số và GDP
+  từ World Bank, nhờ vậy hai nguồn ghép được theo năm.
+  \item \textbf{Truy cập mở} (open access, OA) quyết định ai đọc được kết quả nghiên cứu:
+  bài OA ai cũng đọc miễn phí, bài đóng chỉ người có tài khoản thư viện mới đọc được. Tỷ lệ
+  OA của một nước cho biết phần tri thức nước đó tạo ra đến được với người đọc ở nơi khác
+  tới đâu.
+  \item \textbf{Sự tập trung vào vài quốc gia}: nếu phần lớn công bố đến từ vài nước thì
+  cách các nước đó chọn kênh công bố (mở hay đóng) quyết định phần lớn lượng tri thức mà
+  cả cộng đồng tiếp cận được. Vì vậy nhóm so sánh tỷ lệ OA của nhóm dẫn đầu với các nước
+  còn lại, thay vì chỉ xếp hạng từng nước.
+\end{itemize}
+
+\textbf{Các khái niệm dùng trong báo cáo.}
+\begin{itemize}
+  \item \textbf{Số công bố} của một quốc gia là số công bố có \emph{ít nhất một tác giả}
+  làm việc tại cơ sở thuộc quốc gia đó. Bài có tác giả từ nhiều nước được tính cho mỗi
+  nước một lần, nên tổng số cặp công bố–quốc gia (43.729) lớn hơn số bài khác nhau (35.443).
+  \item \textbf{Nhóm dẫn đầu} là \textbf{10 quốc gia có nhiều công bố nhất} (khoá
+  \code{top\_n\_quoc\_gia: 10} trong \code{cau\_hinh.yaml}); \textbf{các nước còn lại} là
+  165 nước khác trong 175 nước của bảng sạch.
+  \item \textbf{Tỷ lệ truy cập mở} là phần trăm công bố có \code{is\_oa = True}. Khi tìm
+  nước có tỷ lệ OA cao nhất và thấp nhất, chỉ xét nước có từ 30 công bố trở lên (khoá
+  \code{nguong\_cong\_bo\_toi\_thieu: 30}) để nước chỉ có vài bài không chiếm hai đầu bảng.
+\end{itemize}
+
+% =============================================================================
+\section{Dữ liệu}
+% =============================================================================
+
+Dữ liệu lấy từ hai REST API, cộng một bảng tra danh sách quốc gia (Bảng~\ref{tab:nguon}).
+Mọi URL, bộ lọc, chỉ số và tham số tải nằm trong nhóm \code{nguon\_api} của
+\code{cau\_hinh.yaml}; khi đã đủ tệp trong \code{data/raw/}, chương trình chạy không cần mạng.
+
+\begin{table}[H]
+\centering\small
+\caption{Nguồn dữ liệu}
+\label{tab:nguon}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.1cm}L>{\raggedright\arraybackslash}p{3.4cm}p{1.6cm}}
+\toprule
+\textbf{Nguồn} & \textbf{Nội dung} & \textbf{Quy mô thô} & \textbf{Giấy phép} \\
+\midrule
+OpenAlex Works API \newline{\footnotesize\url{https://api.openalex.org/works}} &
+Công bố: năm và ngày xuất bản, trạng thái OA, số trích dẫn, quốc gia và chuỗi địa chỉ của
+từng tác giả & 600 tệp JSON, 60.000 công bố (10.000/năm, seed 20262) & CC0 \\
+World Bank Indicators API \newline{\footnotesize\url{https://api.worldbank.org/v2/country}} &
+Dân số \code{SP.POP.TOTL} và GDP bình quân đầu người \code{NY.GDP.PCAP.CD}, 2020–2025 &
+8 tệp JSON, 1.596 cặp quốc gia–năm & CC BY 4.0 \\
+World Bank — danh sách quốc gia & Bảng tra mã ISO2 và tên quốc gia &
+1 tệp JSON trong \code{data/external/} & CC BY 4.0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Cách thu thập.} Với OpenAlex, bộ lọc là \code{concepts.id:C41008148} và
+\code{publication\_year:2020-2025}; chương trình lấy mẫu ngẫu nhiên 10.000 công bố mỗi năm
+với \code{seed = 20262}, 100 công bố một trang, mỗi trang lưu nguyên phản hồi JSON thành một
+tệp \code{nam<YYYY>\_trang<NNN>.json} trong \code{data/raw/openalex/}. Chỉ lấy các trường
+\code{id}, \code{publication\_date}, \code{publication\_year}, \code{open\_access},
+\code{cited\_by\_count} và \code{authorships}. Với World Bank, hai chỉ số được tải cho khoảng
+năm \code{2020:2025}, 400 mục một trang, lưu trong \code{data/raw/worldbank/}.
+
+\textbf{Bảng hợp nhất.} Lớp \code{BoNapOpenAlex} làm phẳng mỗi công bố thành nhiều dòng, mỗi
+dòng là một tác giả và một quốc gia của tác giả đó (tác giả chưa có quốc gia vẫn giữ một dòng
+với \code{country\_code} trống để khâu làm sạch suy mã từ địa chỉ): 60.000 công bố thành
+\textbf{182.727 dòng}. Lớp \code{BoGhepNguon} ghép trái bảng này với bảng World Bank theo khoá
+\code{(country\_code, publication\_year)} và kiểm tra khoá bên phải là duy nhất, nên số dòng
+giữ nguyên: bảng hợp nhất có \textbf{182.727 dòng, 11 cột} (Bảng~\ref{tab:cot}). Có 56.742
+dòng không khớp khoá: 55.908 dòng không có \code{country\_code} và 834 dòng mang 9 mã không
+có trong World Bank (\code{TW}, \code{BQ}, \code{GF}, \code{JE}, \code{SJ}, \code{AX},
+\code{RE}, \code{GP}, \code{YT}). Các dòng này được đếm, ghi vào \code{ket\_qua/nhat\_ky.log}
+và vẫn được giữ lại, chỉ thiếu các cột của World Bank.
+
+\begin{table}[H]
+\centering\small
+\caption{Các cột của bảng hợp nhất và bảng sạch (chi tiết ở \code{tai\_lieu/tu\_dien\_du\_lieu.md})}
+\label{tab:cot}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{3.1cm}L}
+\toprule
+\textbf{Cột} & \textbf{Nguồn} & \textbf{Đơn vị / kiểu} & \textbf{Ý nghĩa} \\
+\midrule
+\code{work\_id} & OpenAlex & chuỗi & Định danh công bố (\code{https://openalex.org/W…}) \\
+\code{publication\_year} & OpenAlex & năm, 2020–2025 & Năm xuất bản; một nửa khoá ghép \\
+\code{publication\_date} & OpenAlex & ngày & Ngày xuất bản; bảng thô lưu dạng chuỗi \code{YYYY-MM-DD} \\
+\code{cited\_by\_count} & OpenAlex & lượt trích dẫn, $\geq 0$ & Số lần được trích dẫn, tính tại thời điểm tải \\
+\code{is\_oa} & OpenAlex & logic & \code{True} nếu có ít nhất một bản đọc miễn phí \\
+\code{oa\_status} & OpenAlex & danh mục 6 giá trị & \code{gold}, \code{diamond}, \code{green}, \code{hybrid}, \code{bronze}, \code{closed} \\
+\code{country\_code} & OpenAlex & mã ISO 3166-1 alpha-2 & Quốc gia của cơ sở nơi tác giả làm việc; nửa còn lại của khoá ghép \\
+\code{chuoi\_dia\_chi} & OpenAlex & văn bản tự do & Chuỗi địa chỉ gốc của tác giả, dùng để suy mã quốc gia khi thiếu \\
+\code{ten\_quoc\_gia} & World Bank & chuỗi & Tên tiếng Anh của quốc gia \\
+\code{dan\_so} & World Bank & người & Dân số trong năm \code{publication\_year} \\
+\code{gdp\_dau\_nguoi} & World Bank & USD/người, giá hiện hành & GDP bình quân đầu người trong năm \code{publication\_year} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Giấy phép.} Dữ liệu OpenAlex phát hành theo CC0 (miền công cộng), được dùng lại không
+kèm điều kiện. Dữ liệu World Bank theo CC BY 4.0, được dùng lại với điều kiện ghi nguồn; báo
+cáo ghi nguồn ở Bảng~\ref{tab:nguon} và trong mục \emph{Nguon du lieu} của \code{README.md}.
+
+% =============================================================================
+\section{Khuyết tật của dữ liệu và cách xử lý}
+% =============================================================================
+
+Lớp \code{BoLamSach} làm sạch theo thứ tự cố định trên một bản sao của bảng (bảng đầu vào
+không bị sửa). Hàm \code{thong\_ke\_lam\_sach} đếm số dòng, số ô đã xử lý ở từng khuyết tật;
+các số trong Bảng~\ref{tab:khuyettat} là khoá \code{thong\_ke\_lam\_sach} của
+\code{ket\_qua/tom\_tat.json}, đối chiếu thêm với \code{ket\_qua/nhat\_ky.log}.
+
+\begin{table}[H]
+\centering\small
+\caption{Bốn khuyết tật chính: số liệu trước và sau khi xử lý}
+\label{tab:khuyettat}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.3cm}LL}
+\toprule
+\textbf{Khuyết tật} & \textbf{Khoá trong \code{thong\_ke\_lam\_sach}} & \textbf{Trước} & \textbf{Sau} \\
+\midrule
+Danh mục chưa chuẩn hoá (tên nước viết tự do) & \code{danh\_muc\_chuan\_hoa} = 144 &
+55.908 dòng thiếu mã, 3.734 dòng trong đó có địa chỉ & 144 dòng suy được mã \\
+Giá trị thiếu \code{country\_code} & \code{gia\_tri\_thieu} = 55.764 &
+182.727 dòng & 126.963 dòng (loại 55.764) \\
+Bản ghi trùng \code{(work\_id, country\_code)} & \code{ban\_ghi\_trung} = 83.234 &
+126.963 dòng & 43.729 dòng (loại 83.234) \\
+Kiểu sai, ngày giả \code{YYYY-01-01} & \code{kieu\_sai} = 6.339 &
+\code{publication\_date} là chuỗi, 0 ô \code{NaT} & kiểu ngày, 6.339 ô \code{NaT}; không loại dòng \\
+\midrule
+\textbf{Tổng} & & \textbf{182.727 dòng} & \textbf{43.729 dòng} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Danh mục chưa chuẩn hoá: tên quốc gia viết tự do}
+\textbf{Mô tả.} OpenAlex không gán được quốc gia cho 55.908 dòng; 3.734 dòng trong số đó vẫn
+có chuỗi địa chỉ, nơi tên nước được viết theo nhiều cách: \code{USA}, \code{U.S.A.},
+\code{United States of America}, \code{P.R. China}, \code{Korea}…
+\textbf{Cách xử lý.} Lớp \code{ChuanHoaQuocGia} dựng bảng tra từ tên chính thức của World Bank
+cộng 29 bí danh khai báo ở khoá \code{lam\_sach.bi\_danh\_quoc\_gia} của \code{cau\_hinh.yaml}
+(tổng cộng 195 cách viết). Mỗi địa chỉ được tách theo dấu phẩy, xét từng đoạn từ phải sang
+trái (tên nước thường đứng cuối), và chỉ nhận khi \emph{nguyên đoạn}, sau khi đưa về chữ
+thường và bỏ dấu chấm cuối, trùng một cách viết trong bảng tra.
+\textbf{Lý do.} Giữ lại được công bố thay vì bỏ. Nếu tìm chuỗi con thì sẽ gán nhầm, ví dụ
+\code{Indiana} chứa \code{India} (có ca kiểm thử riêng cho trường hợp này). Bảng bí danh nằm
+trong cấu hình nên thêm cách viết mới không phải sửa mã.
+\textbf{Số liệu.} 3.734 dòng cần suy, \textbf{144 dòng} suy được mã; 3.590 dòng còn lại không
+có đoạn nào trùng một tên nước trong bảng tra.
+
+\subsection{Giá trị thiếu ở \code{country\_code}}
+\textbf{Mô tả.} Sau bước trên, còn 55.764 dòng không có mã quốc gia.
+\textbf{Cách xử lý.} Loại các dòng này.
+\textbf{Lý do.} Câu hỏi so sánh giữa các quốc gia, nên dòng không gắn được nước không đóng
+góp vào phép so sánh nào. Nếu điền một nhãn như \code{Unknown}, nhãn này với 55.764 dòng sẽ
+đứng đầu bảng xếp hạng, gấp hơn bảy lần Hoa Kỳ (7.608). Nếu điền bằng nước phổ biến nhất thì
+lại cộng thêm số công bố giả cho Hoa Kỳ.
+\textbf{Số liệu.} 182.727 $\rightarrow$ 126.963 dòng. Hệ quả: 24.557 trong 60.000 công bố
+(40,93\%) không còn dòng nào trong bảng sạch vì không tác giả nào xác định được quốc gia
+(xem mục~\ref{sec:gioihan}).
+
+\subsection{Giá trị thiếu ở các cột World Bank của dòng vừa suy được mã}
+\textbf{Mô tả.} 144 dòng vừa suy được mã chưa có \code{ten\_quoc\_gia}, \code{dan\_so},
+\code{gdp\_dau\_nguoi}, vì lúc ghép ở khâu nạp chúng chưa có mã.
+\textbf{Cách xử lý.} Điền từ dòng khác có cùng \code{(country\_code, publication\_year)}.
+\textbf{Lý do.} Nếu bỏ qua, các dòng này rơi khỏi phân tích GDP dù quốc gia của chúng có số
+liệu; điền lại không cần chạy lại khâu ghép.
+\textbf{Số liệu.} Sau làm sạch, \code{ten\_quoc\_gia} chỉ còn thiếu ở 304 dòng, đều thuộc 9
+mã không có trong World Bank (riêng Đài Loan 290 dòng); \code{gdp\_dau\_nguoi} thiếu 381 dòng
+(thêm các nước World Bank chưa có GDP năm đó).
+
+\subsection{Bản ghi trùng theo \code{(work\_id, country\_code)}}
+\textbf{Mô tả.} Khâu nạp tách mỗi tác giả thành một dòng, nên bài có nhiều tác giả cùng một
+nước bị lặp: 83.234 dòng trùng, thuộc 25.878 công bố.
+\textbf{Cách xử lý.} Bỏ trùng theo khoá \code{(work\_id, country\_code)} (khoá
+\code{khoa\_trung} trong cấu hình), giữ dòng đầu.
+\textbf{Lý do.} Không bỏ trùng thì nước có nhóm tác giả đông bị đếm nhiều lần cho cùng một
+bài, sai định nghĩa ``số công bố''. Bỏ trùng theo riêng \code{work\_id} lại làm mất các nước
+đồng tác giả, sai theo chiều ngược lại.
+\textbf{Số liệu.} 126.963 $\rightarrow$ \textbf{43.729 dòng}, ứng với 35.443 công bố khác nhau.
+
+\subsection{Kiểu dữ liệu sai và ngày giả ở \code{publication\_date}}
+\textbf{Mô tả.} \code{publication\_date} được lưu dạng chuỗi. Khi nguồn chỉ biết năm xuất bản,
+ngày được điền mặc định là \code{YYYY-01-01}: ở bảng hợp nhất có 34.886 trên 182.727 dòng
+(19,09\%) mang ngày 1/1, trong khi nếu ngày phân bố đều thì chỉ khoảng 0,27\% (1/365).
+\textbf{Cách xử lý.} Chuyển sang kiểu ngày; ngày không đọc được và ngày dạng
+\code{YYYY-01-01} (khoá \code{ngay\_khong\_chinh\_xac: "01-01"}) chuyển thành \code{NaT};
+\emph{không} loại dòng.
+\textbf{Lý do.} Ngày 1/1 không đáng tin nên không được dùng như ngày thật; nhưng
+\code{publication\_year} của các dòng này vẫn đúng và câu hỏi chỉ cần năm, nên loại cả dòng
+sẽ mất dữ liệu không cần thiết. Cái giá phải trả là số ít bài thật sự xuất bản ngày 1/1 cũng
+mất ngày.
+\textbf{Số liệu.} Trên 43.729 dòng sạch: 0 ô không đọc được, \textbf{6.339 ô} ngày giả
+(14,50\%) thành \code{NaT}; số dòng không đổi.
+
+\subsection{Mã \code{NA} của Namibia bị đọc thành giá trị thiếu}
+\textbf{Mô tả.} pandas mặc định đọc chuỗi \code{NA} thành giá trị thiếu, nên Namibia sẽ
+biến thành dòng thiếu mã và bị loại ở mục 3.2.
+\textbf{Cách xử lý.} Mọi lần đọc CSV trung gian dùng \code{keep\_default\_na=False,
+na\_values=[""]}.
+\textbf{Lý do.} Chỉ ô rỗng mới là giá trị thiếu; giữ đúng một quốc gia có thật.
+\textbf{Số liệu.} Namibia có 12 dòng ở bảng hợp nhất và 7 công bố ở bảng sạch; ca kiểm thử
+\code{test\_lam\_sach\_truong\_hop\_thuong} khẳng định mã \code{NA} còn trong kết quả.
+
+% =============================================================================
+\section{Thiết kế lớp}
+% =============================================================================
+
+Chương trình có 13 lớp xử lý và 5 lớp ngoại lệ. Hình~\ref{fig:sodolop} là sơ đồ quan hệ giữa
+các lớp: mũi tên tam giác rỗng là kế thừa, hình thoi là quan hệ chứa, nét đứt là quan hệ tạo
+và dùng. Mỗi hộp ghi tên lớp, tệp chứa lớp và các phương thức chính.
+
+\begin{figure}[!t]
+\centering
+% ---- SO DO LOP: giu giong het so do o trang 5 cua SLIDE.tex ----
+\FontSoDo
+\begin{tikzpicture}[
+  font=\fontsize{8}{9.6}\selectfont,
+  lop/.style={rectangle split, rectangle split parts=2, draw=mauvien, line width=0.6pt,
+    rectangle split part fill={maunen,white}, inner xsep=3pt, inner ysep=1.5pt,
+    minimum width=2.6cm, anchor=north},
+  truutuong/.style={lop, rectangle split part fill={mautruutuong,white}},
+  loi/.style={draw=mauloivien, fill=mauloi, line width=0.6pt, inner xsep=3pt,
+    inner ysep=2.5pt, align=center},
+  kethua/.style={-{Triangle[open,length=2.6mm,width=2.4mm]}, line width=0.6pt},
+  chua/.style={{Diamond[open,length=3.4mm,width=2.2mm]}-{Stealth[length=2mm]},
+    line width=0.6pt},
+  phuthuoc/.style={-{Stealth[length=2mm]}, dashed, line width=0.6pt},
+  nhan/.style={font=\fontsize{7}{8}\selectfont\itshape, align=center, inner sep=1pt},
+]
+\renewcommand{\arraystretch}{0.95}
+% --- Cot 1: thu thap API ---
+\Lop[truutuong]{ttapi}{2.7,0}{\KhuonMau{trừu tượng}\\\textbf{\textit{ThuThapApi}}\\\Tep{nap.py}}
+  {\PtTT{+ thu\_thap()}\\\Pt{+ goi\_json()}\\\Pt{+ tao\_url() «tĩnh»}\\\Pt{thu\_muc\_dem «property»}}
+\Lop{ttoa}{1.25,-3.3}{\textbf{ThuThapOpenAlex}\\\Tep{nap.py}}{\Pt{+ thu\_thap()}}
+\Lop{ttwb}{4.25,-3.3}{\textbf{ThuThapWorldBank}\\\Tep{nap.py}}{\Pt{+ thu\_thap()}\\\Pt{+ so\_trang() «tĩnh»}}
+% --- Cot 1, phan duoi: ngoai le ---
+\node[loi, anchor=north] (loi) at (2.7,-6.3)
+  {\textbf{LoiDuLieuError}\\\Tep{lop\_co\_so.py}\\{\fontsize{6.5}{7.5}\selectfont kế thừa \texttt{Exception}}};
+\node[loi, anchor=east] (thieucot) at (2.4,-8.35) {\textbf{ThieuCotError}};
+\node[loi, anchor=west] (rong)     at (3.0,-8.35) {\textbf{DuLieuRongError}};
+\node[loi, anchor=east] (cauhinhe) at (2.4,-9.15) {\textbf{LoiCauHinhError}};
+\node[loi, anchor=west] (ketnoi)   at (3.0,-9.15) {\textbf{LoiKetNoiApiError}};
+% --- Cot 2: nap va ghep ---
+\Lop{ghep}{10.9,0}{\textbf{BoGhepNguon}\\\Tep{nap.py}}
+  {\Pt{+ nap()}\\\Pt{+ \_\_len\_\_(), \_\_getitem\_\_()}\\\Pt{khoa\_ghep «property»}}
+\Lop{tienich}{7.55,-3.3}{\KhuonMau{chỉ phương thức tĩnh}\\\textbf{TienIchTepJson}\\\Tep{nap.py}}
+  {\Pt{+ doc\_json()}\\\Pt{+ liet\_ke\_tep()}\\\Pt{+ thanh\_bang()}}
+\Lop[truutuong]{bndl}{10.9,-3.3}{\KhuonMau{trừu tượng}\\\textbf{\textit{BoNapDuLieu}}\\\Tep{lop\_co\_so.py}}
+  {\PtTT{+ tai()}\\\Pt{+ \_\_repr\_\_()}\\\Pt{duong\_dan\_cache «property»}}
+\Lop{bnoa}{7.55,-6.3}{\textbf{BoNapOpenAlex}\\\Tep{nap.py}}{\Pt{+ tai()}\\\Pt{+ lam\_phang() «tĩnh»}}
+\Lop{bnwb}{10.9,-6.3}{\textbf{BoNapWorldBank}\\\Tep{nap.py}}{\Pt{+ tai()}}
+\Lop{cauhinh}{9.2,-8.55}{\textbf{CauHinhDuAn}\\\Tep{cau\_hinh.py}}{\Pt{+ lay()}\\\Pt{seed «property»}}
+\node[nhan, anchor=north] at ($(cauhinh.south)+(0,-0.08)$)
+  {truyền vào \texttt{ThuThapApi} và mọi\\phương thức lớp \texttt{tu\_cau\_hinh()}};
+% --- Cot 3: phan tich, ve, lam sach ---
+\Lop{ve}{14.55,0}{\textbf{BoVeBieuDo}\\\Tep{bieu\_do.py}}
+  {\Pt{+ ve()}\\\Pt{+ nhan\_quoc\_gia() «tĩnh»}\\\Pt{dpi «property»}}
+\Lop{pt}{14.55,-3.3}{\textbf{BoPhanTichCongBo}\\\Tep{phan\_tich.py}}
+  {\Pt{+ tong\_hop\_theo()}\\\Pt{+ tra\_loi()}\\\Pt{+ phan\_tich\_gdp()}}
+\Lop{ls}{14.55,-6.3}{\textbf{BoLamSach}\\\Tep{lam\_sach.py}}
+  {\Pt{+ lam\_sach()}\\\Pt{+ thong\_ke()}\\\Pt{khoa\_trung «property»}}
+\Lop{chq}{14.55,-8.85}{\textbf{ChuanHoaQuocGia}\\\Tep{lam\_sach.py}}
+  {\Pt{+ suy\_ma()}\\\Pt{+ chuan\_hoa\_chuoi() «tĩnh»}}
+% --- Ke thua ---
+\draw[kethua] (ttoa.north) -- ($(ttapi.south)+(-0.3,0)$);
+\draw[kethua] (ttwb.north) -- ($(ttapi.south)+(0.3,0)$);
+\draw[kethua] ($(bnoa.north)+(-0.4,0)$) -- ($(tienich.south)+(-0.4,0)$);
+\draw[kethua] ($(bnwb.north)+(0.4,0)$) -- ($(bndl.south)+(0.4,0)$);
+\draw[kethua] ($(bnoa.north)+(0.6,0)$) -- ($(bndl.south)+(-0.9,0)$);
+\draw[kethua] ($(bnwb.north)+(-0.6,0)$) -- ($(tienich.south)+(0.9,0)$);
+\draw[line width=0.6pt] (thieucot.east) -- (2.7,-8.35) (rong.west) -- (2.7,-8.35)
+  (cauhinhe.east) -- (2.7,-9.15) (ketnoi.west) -- (2.7,-9.15);
+\draw[kethua] (2.7,-9.15) -- (loi.south);
+% --- Quan he chua ---
+\draw[chua] (ghep.south) -- node[nhan, left=3pt] {chứa danh sách\\$\geq 2$ bộ nạp} (bndl.north);
+\draw[chua] (ve.south) -- node[nhan, right=3pt] {chứa 1} (pt.north);
+% --- Tao va dung ---
+\draw[phuthuoc] (ls.south) -- node[nhan, right=3pt] {tạo, dùng} (chq.north);
+% --- Chu giai ---
+\begin{scope}[shift={(6.25,0)}]
+  \draw[line width=0.5pt, draw=black!40, fill=white] (0,0) rectangle (2.75,-2.0);
+  \node[anchor=west, font=\fontsize{7.5}{9}\selectfont\bfseries] at (0.1,-0.28) {Chú giải};
+  \draw[kethua] (0.15,-0.72) -- (0.9,-0.72);
+  \node[anchor=west, font=\fontsize{7}{8}\selectfont] at (0.95,-0.72) {kế thừa};
+  \draw[chua] (0.15,-1.15) -- (0.9,-1.15);
+  \node[anchor=west, font=\fontsize{7}{8}\selectfont] at (0.95,-1.15) {quan hệ chứa};
+  \draw[phuthuoc] (0.15,-1.58) -- (0.9,-1.58);
+  \node[anchor=west, font=\fontsize{7}{8}\selectfont] at (0.95,-1.58) {tạo và dùng};
+\end{scope}
+\end{tikzpicture}
+\caption{Sơ đồ quan hệ giữa các lớp. Nền vàng: lớp trừu tượng (tên và phương thức trừu tượng
+in nghiêng); nền đỏ: các lớp ngoại lệ.}
+\label{fig:sodolop}
+\end{figure}
+
+\subsection{Lý do tách lớp}
+Mỗi lớp giữ một trách nhiệm, ứng với một khâu của dòng dữ liệu một chiều
+\code{data/raw} $\rightarrow$ \code{data/interim} $\rightarrow$ \code{data/processed}
+$\rightarrow$ \code{ket\_qua} (Bảng~\ref{tab:lop}). Tách \emph{thu thập} (gọi mạng, ghi bộ đệm)
+khỏi \emph{nạp} (chỉ đọc bộ đệm) giúp kiểm thử khâu nạp chạy trên tệp mẫu mà không cần mạng;
+tách \emph{phân tích} khỏi \emph{vẽ} giúp kiểm từng con số mà không phải vẽ hình.
+
+\begin{table}[H]
+\centering\small
+\caption{Danh sách lớp (khớp mục \emph{Danh sach lop} của \code{README.md})}
+\label{tab:lop}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.3cm}L}
+\toprule
+\textbf{Lớp} & \textbf{Tệp} & \textbf{Trách nhiệm} \\
+\midrule
+\code{CauHinhDuAn} & \code{cau\_hinh.py} & Đọc \code{cau\_hinh.yaml}, kiểm tra khoá bắt buộc, trả giá trị theo khoá. \\
+\code{BoNapDuLieu} (trừu tượng) & \code{lop\_co\_so.py} & Định nghĩa giao diện \code{tai()} chung cho mọi bộ nạp đọc bộ đệm. \\
+5 lớp ngoại lệ & \code{lop\_co\_so.py} & Ngoại lệ riêng của chương trình, cùng kế thừa \code{LoiDuLieuError}. \\
+\code{TienIchTepJson} & \code{nap.py} & Phương thức tĩnh đọc, liệt kê tệp JSON và đổi danh sách dòng thành bảng. \\
+\code{ThuThapApi} (trừu tượng) & \code{nap.py} & Gọi REST API có thử lại khi lỗi và ghi phản hồi vào bộ đệm \code{data/raw/}. \\
+\code{ThuThapOpenAlex} & \code{nap.py} & Tải các trang công bố OpenAlex còn thiếu về bộ đệm. \\
+\code{ThuThapWorldBank} & \code{nap.py} & Tải các trang chỉ số và danh sách quốc gia World Bank còn thiếu. \\
+\code{BoNapOpenAlex} & \code{nap.py} & Đọc bộ đệm OpenAlex, làm phẳng mỗi công bố thành các dòng (công bố, quốc gia). \\
+\code{BoNapWorldBank} & \code{nap.py} & Đọc bộ đệm World Bank, gộp thành một dòng cho mỗi (quốc gia, năm). \\
+\code{BoGhepNguon} & \code{nap.py} & Chứa các bộ nạp, ghép trái theo khoá chung, ghi nhật ký khoá không khớp. \\
+\code{ChuanHoaQuocGia} & \code{lam\_sach.py} & Suy mã quốc gia ISO2 từ chuỗi địa chỉ tự do bằng bảng bí danh. \\
+\code{BoLamSach} & \code{lam\_sach.py} & Chạy các bước làm sạch trên bản sao của bảng và đếm số ô/dòng đã xử lý. \\
+\code{BoPhanTichCongBo} & \code{phan\_tich.py} & Tổng hợp theo nhóm, tính các chỉ số trả lời câu hỏi phân tích. \\
+\code{BoVeBieuDo} & \code{bieu\_do.py} & Tính bảng cần vẽ và lưu các biểu đồ PNG vào thư mục kết quả. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Chỗ dùng kế thừa}
+\begin{itemize}
+  \item \textbf{\code{BoNapDuLieu} $\leftarrow$ \code{BoNapOpenAlex}, \code{BoNapWorldBank}}
+  (cài đè \code{tai()}). Hai nguồn có khuôn JSON khác hẳn nhau: OpenAlex là đối tượng có khoá
+  \code{results}, mỗi công bố lồng danh sách tác giả; World Bank là mảng
+  \code{[siêu dữ liệu, danh sách mục]}, mỗi chỉ số một bộ tệp. Mỗi lớp con đọc theo cách
+  riêng nhưng cùng trả về một \code{DataFrame}. ``\code{BoNapOpenAlex} là một bộ nạp'' là quan
+  hệ \emph{là một} thật, nên kế thừa không gượng ép: \code{BoGhepNguon} chỉ cần gọi
+  \code{tai()} mà không cần biết loại nguồn (đa hình), và thêm nguồn thứ ba chỉ cần thêm một
+  lớp con.
+  \item \textbf{\code{ThuThapApi} $\leftarrow$ \code{ThuThapOpenAlex}, \code{ThuThapWorldBank}}
+  (cài đè \code{thu\_thap()}). Lớp cha giữ phần giống nhau của mọi lần gọi API: kiểm tra khoá
+  cấu hình theo hai thuộc tính lớp \code{TEN\_NGUON}, \code{KHOA\_BAT\_BUOC} mà lớp con khai báo
+  lại, dựng URL, gọi có thử lại tối đa 4 lần với thời gian chờ tăng gấp đôi, ghi JSON vào bộ
+  đệm. Lớp con chỉ khác ở cách phân trang: OpenAlex dùng con trỏ (\emph{cursor}), World Bank
+  dùng số trang.
+  \item \textbf{\code{TienIchTepJson}} là lớp chỉ có phương thức tĩnh, được cả hai bộ nạp kế
+  thừa thêm như một lớp trộn (\emph{mixin}) để dùng chung việc đọc JSON mà không lặp mã.
+  \item \textbf{\code{LoiDuLieuError} $\leftarrow$ \code{ThieuCotError}, \code{DuLieuRongError},
+  \code{LoiCauHinhError}, \code{LoiKetNoiApiError}.} \code{chay.py} chỉ cần bắt một lần
+  \code{LoiDuLieuError} để in \code{[loi] …} và thoát với mã 1, còn kiểm thử dùng
+  \code{pytest.raises} với đúng lớp con để phân biệt bảng rỗng với thiếu cột.
+\end{itemize}
+
+\subsection{Chỗ dùng quan hệ chứa}
+\begin{itemize}
+  \item \textbf{\code{BoGhepNguon} chứa danh sách \code{BoNapDuLieu}} (truyền qua
+  \code{\_\_init\_\_}, tối thiểu hai nguồn). Bộ ghép không phải là một bộ nạp mà điều phối các
+  bộ nạp, nên quan hệ đúng là \emph{có} chứ không phải \emph{là}. Vì chỉ phụ thuộc giao diện
+  trừu tượng, kiểm thử truyền được bộ nạp giả; \code{\_\_len\_\_} và \code{\_\_getitem\_\_}
+  cho biết số nguồn và lấy từng nguồn.
+  \item \textbf{\code{BoVeBieuDo} chứa một \code{BoPhanTichCongBo}}. Trước khi vẽ cần các bảng
+  tổng hợp (xếp hạng quốc gia, tỷ lệ OA chung, nhóm GDP); dùng lại đúng đối tượng phân tích
+  bảo đảm số trên hình trùng số trong \code{tom\_tat.json}. Nếu cho \code{BoVeBieuDo} kế thừa
+  \code{BoPhanTichCongBo}, bộ vẽ sẽ mang theo mọi phương thức phân tích và thay đổi ở lớp phân
+  tích sẽ lan sang lớp vẽ, dù bộ vẽ không phải là một bộ phân tích.
+\end{itemize}
+
+\textbf{Nguyên tắc chọn.} Kế thừa khi các lớp con có cùng giao diện và thay thế được cho nhau
+(hai bộ nạp, hai bộ thu thập, các ngoại lệ); quan hệ chứa khi một lớp cần năng lực của lớp
+khác nhưng không phải là một biến thể của lớp đó (bộ ghép, bộ vẽ).
+\code{BoLamSach} tạo một \code{ChuanHoaQuocGia} mỗi lần suy mã (nét đứt trên sơ đồ) vì bảng
+tra phải dựng từ tên World Bank có trong chính bảng đang làm sạch.
+
+\textbf{Các thành phần khác.} Sáu hàm công khai (\code{nap\_du\_lieu}, \code{lam\_sach},
+\code{thong\_ke\_lam\_sach}, \code{tong\_hop}, \code{tra\_loi\_cau\_hoi}, \code{ve\_bieu\_do})
+là lớp vỏ mỏng: đọc \code{cau\_hinh.yaml}, dựng đối tượng của lớp tương ứng rồi gọi một
+phương thức. Phương thức đặc biệt, \code{@property} (chỉ đọc, trả bản sao danh sách) và
+phương thức tĩnh (cho việc không cần trạng thái đối tượng) được ghi trên từng hộp của
+Hình~\ref{fig:sodolop}; phương thức lớp \code{tu\_cau\_hinh()} là hàm dựng thay thế, tạo đối
+tượng từ \code{CauHinhDuAn}.
+
+% =============================================================================
+\section{Kết quả}
+% =============================================================================
+
+\subsection{Bảng số liệu chính}
+Bảng~\ref{tab:chinh} chép từ \code{ket\_qua/tom\_tat.json} của lần chạy cuối
+(\code{python chay.py --giai-doan tat-ca}, Python 3.12.3).
+
+\begin{table}[H]
+\centering\small
+\caption{Số liệu chính (khoá \code{ket\_qua} và các khoá cấp ngoài của \code{tom\_tat.json})}
+\label{tab:chinh}
+\begin{tabularx}{\linewidth}{L>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{5.8cm}}
+\toprule
+\textbf{Chỉ số} & \textbf{Giá trị} & \textbf{Khoá trong \code{tom\_tat.json}} \\
+\midrule
+Số dòng thô (bảng hợp nhất) & 182.727 & \code{so\_dong\_tho} \\
+Số dòng sau làm sạch & 43.729 & \code{so\_dong\_sach} \\
+Số quốc gia & 175 & \code{so\_quoc\_gia\_duy\_nhat} \\
+Tỷ lệ truy cập mở chung & 63,91\% & \code{ty\_le\_truy\_cap\_mo\_chung\_pct} \\
+Quốc gia nhiều công bố nhất & Hoa Kỳ (US), 7.608 & \code{quoc\_gia\_nhieu\_cong\_bo\_nhat}, \code{so\_cong\_bo\_quoc\_gia\_dan\_dau} \\
+Tỷ trọng của top 10 quốc gia & 60,91\% & \code{ty\_trong\_top\_n\_quoc\_gia\_pct} \\
+Tỷ lệ OA cao nhất (nước $\geq 30$ công bố) & Indonesia (ID), 91,07\% & \code{quoc\_gia\_ty\_le\_oa\_cao\_nhat}, \code{ty\_le\_oa\_cao\_nhat\_pct} \\
+Tỷ lệ OA thấp nhất (nước $\geq 30$ công bố) & Oman (OM), 36,11\% & \code{quoc\_gia\_ty\_le\_oa\_thap\_nhat}, \code{ty\_le\_oa\_thap\_nhat\_pct} \\
+Tỷ lệ OA: top 10 / các nước còn lại & 60,89\% / 68,62\% & \code{ty\_le\_oa\_nhom\_dan\_dau\_pct}, \code{ty\_le\_oa\_cac\_nuoc\_con\_lai\_pct} \\
+Chênh lệch OA: top 10 so với còn lại & −7,73 điểm \% & \code{chenh\_lech\_oa\_dan\_dau\_so\_voi\_con\_lai\_diem\_pct} \\
+Spearman: GDP đầu người – số công bố & 0,4825 & \code{tuong\_quan\_spearman\_gdp\_so\_cong\_bo} \\
+Spearman: GDP đầu người – tỷ lệ OA & −0,3151 & \code{tuong\_quan\_spearman\_gdp\_ty\_le\_oa} \\
+Chênh lệch OA giữa nhóm GDP có tỷ lệ OA cao nhất và thấp nhất & 26,59 điểm \% & \code{chenh\_lech\_ty\_le\_oa\_cao\_thap\_pct} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Phân bố số công bố giữa các quốc gia}
+
+\begin{table}[H]
+\centering\small
+\caption{Mười quốc gia có nhiều công bố nhất (trích \code{ket\_qua/bang/tong\_hop\_quoc\_gia.csv})}
+\label{tab:top10}
+\begin{tabular}{rllrrrr}
+\toprule
+\textbf{Hạng} & \textbf{Mã} & \textbf{Quốc gia} & \textbf{Số công bố} & \textbf{Số bài OA} &
+\textbf{Tỷ lệ OA (\%)} & \textbf{Trích dẫn TB} \\
+\midrule
+1 & US & Hoa Kỳ & 7.608 & 5.379 & 70,70 & 13,48 \\
+2 & CN & Trung Quốc & 6.519 & 2.819 & 43,24 & 17,32 \\
+3 & IN & Ấn Độ & 2.596 & 1.041 & 40,10 & 10,45 \\
+4 & ID & Indonesia & 2.195 & 1.999 & 91,07 & 6,26 \\
+5 & GB & Anh & 1.783 & 1.258 & 70,56 & 23,06 \\
+6 & DE & Đức & 1.568 & 1.017 & 64,86 & 21,95 \\
+7 & RU & Nga & 1.278 & 843 & 65,96 & 4,15 \\
+8 & FR & Pháp & 1.175 & 773 & 65,79 & 13,41 \\
+9 & KR & Hàn Quốc & 957 & 519 & 54,23 & 11,72 \\
+10 & JP & Nhật Bản & 956 & 569 & 59,52 & 8,90 \\
+\midrule
+ & & \textbf{Top 10} & \textbf{26.635} & \textbf{16.217} & \textbf{60,89} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.78\linewidth]{../ket_qua/hinh/h1_so_cong_bo_theo_quoc_gia.png}
+\caption{Số công bố của 10 quốc gia dẫn đầu (\code{h1\_so\_cong\_bo\_theo\_quoc\_gia.png}).
+Trục hoành bắt đầu từ 0, đơn vị: bài.}
+\label{fig:h1}
+\end{figure}
+
+\textbf{Diễn giải Hình~\ref{fig:h1}.} Công bố tập trung mạnh vào một số ít nước: mười nước
+dẫn đầu chiếm \textbf{60,91\%} số cặp công bố–quốc gia, riêng Hoa Kỳ (7.608) và Trung Quốc
+(6.519) đã chiếm khoảng 32\%. Từ hạng 3 trở đi khoảng cách rất lớn: Ấn Độ (2.596) chưa tới
+40\% số công bố của Trung Quốc. \emph{Giới hạn:} tỷ trọng tính trên cặp công bố–quốc gia nên
+bài hợp tác nhiều nước được tính nhiều lần; hạng 9–11 sát nhau (Hàn Quốc 957, Nhật Bản 956,
+Ý 941), nên thành phần ``top 10'' có thể đổi chỉ với vài bài chênh lệch trong mẫu.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.78\linewidth]{../ket_qua/hinh/h2_so_cong_bo_theo_nam.png}
+\caption{Số công bố theo năm của 5 quốc gia dẫn đầu (\code{h2\_so\_cong\_bo\_theo\_nam.png}).
+Trục tung bắt đầu từ 0, đơn vị: bài.}
+\label{fig:h2}
+\end{figure}
+
+\textbf{Diễn giải Hình~\ref{fig:h2}.} Trong mẫu, phần của Trung Quốc tăng đều từ 817 bài
+(2020) lên 1.386 bài (2024) và vượt Hoa Kỳ từ năm 2023; Ấn Độ và Indonesia cũng tăng, Anh
+gần như đi ngang. \emph{Giới hạn:} mỗi năm có đúng 10.000 bài được lấy mẫu, nên các đường là
+tỷ phần trong mẫu chứ không phải tăng trưởng tuyệt đối của lĩnh vực. Đỉnh 2.292 bài của Hoa
+Kỳ năm 2022 là bất thường: trên bảng sạch, số bài \code{green} OA của Hoa Kỳ năm đó (1.568)
+gấp khoảng ba lần năm 2020–2021, và 775 dòng có ngày xuất bản dồn vào 22–25/3/2022 — dấu hiệu
+của một đợt nạp hàng loạt vào kho lưu trữ hơn là thay đổi thật trong nghiên cứu. Năm 2025
+thấp ở mọi nước vì nhiều bài năm này chưa có thông tin quốc gia và bị loại ở mục 3.2 (bảng
+sạch còn 4.763 bài năm 2025, so với 6.226 bài năm 2024).
+
+\subsection{Phân bố tỷ lệ truy cập mở}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.78\linewidth]{../ket_qua/hinh/h3_ty_le_oa_theo_quoc_gia.png}
+\caption{Tỷ lệ truy cập mở của 10 quốc gia dẫn đầu, đường đứt là mức chung của toàn mẫu
+(\code{h3\_ty\_le\_oa\_theo\_quoc\_gia.png}). Trục hoành 0–100\%.}
+\label{fig:h3}
+\end{figure}
+
+\textbf{Diễn giải Hình~\ref{fig:h3}.} Ngay trong nhóm dẫn đầu, tỷ lệ OA chênh nhau rất lớn:
+từ 40,10\% (Ấn Độ) và 43,24\% (Trung Quốc) tới 91,07\% (Indonesia), so với mức chung
+\textbf{63,91\%}. Hai nước có số công bố hạng 2 và 3 lại có tỷ lệ OA thấp nhất nhóm, còn
+Indonesia (hạng 4) cũng là nước có tỷ lệ OA cao nhất trong 81 nước có từ 30 công bố; thấp
+nhất trong 81 nước này là Oman (36,11\%). Như vậy, số công bố nhiều không đi kèm mức độ mở
+cao. \emph{Giới hạn:} tỷ lệ của nước ít bài dao động mạnh theo mẫu — Oman chỉ có 36 bài nên
+vài bài đổi trạng thái là xếp hạng đổi; OA ở đây gộp mọi hình thức (\code{gold},
+\code{green}, \code{bronze}…), không phân biệt bài mở ngay khi xuất bản với bài chỉ có bản
+lưu trữ.
+
+\subsection{Chênh lệch giữa nhóm dẫn đầu và các nước còn lại}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.78\linewidth]{../ket_qua/hinh/h4_ty_le_oa_dan_dau_va_con_lai.png}
+\caption{Tỷ lệ truy cập mở theo năm của top 10 và các nước còn lại
+(\code{h4\_ty\_le\_oa\_dan\_dau\_va\_con\_lai.png}). Trục tung 0–100\%.}
+\label{fig:h4}
+\end{figure}
+
+\textbf{Diễn giải Hình~\ref{fig:h4}.} Nhóm dẫn đầu \emph{kém mở hơn} các nước còn lại:
+\textbf{60,89\%} so với \textbf{68,62\%}, tức thấp hơn \textbf{7,73 điểm \%}. Khoảng cách có
+ở cả sáu năm, gần như biến mất năm 2022, và nới rộng từ 2023 vì tỷ lệ OA của các nước còn
+lại tăng (từ khoảng 64\% lên 72\%) trong khi nhóm dẫn đầu đứng quanh 59–61\%. Chênh lệch chủ
+yếu đến từ Trung Quốc và Ấn Độ: tính từ Bảng~\ref{tab:top10}, nếu bỏ hai nước này thì tám
+nước còn lại của top 10 có tỷ lệ OA 70,53\%, cao hơn cả nhóm còn lại. \emph{Giới hạn:} đây là
+so sánh mô tả trên mẫu, chưa có kiểm định hay khoảng tin cậy; năm 2022 của nhóm dẫn đầu bị
+kéo lên bởi đợt bài \code{green} OA bất thường của Hoa Kỳ (Hình~\ref{fig:h2}).
+
+\subsection{Liên hệ với mức thu nhập (GDP bình quân đầu người)}
+
+Quốc gia được chia 4 nhóm theo tứ phân vị của GDP bình quân đầu người trung bình các năm;
+162 nước có số liệu GDP (Bảng~\ref{tab:gdp}).
+
+\begin{table}[H]
+\centering\small
+\caption{Công bố và tỷ lệ OA theo nhóm GDP (\code{ket\_qua/bang/tong\_hop\_nhom\_gdp.csv})}
+\label{tab:gdp}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Nhóm GDP} & \textbf{Số quốc gia} & \textbf{Số công bố} & \textbf{Tỷ lệ OA (\%)} &
+\textbf{GDP đầu người TB (USD)} \\
+\midrule
+Cực thấp & 41 & 3.589 & 49,87 & 2.189 \\
+Thấp & 40 & 5.735 & 76,46 & 4.683 \\
+Trung bình & 40 & 12.008 & 55,25 & 13.611 \\
+Cao & 41 & 22.071 & 67,95 & 60.729 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Diễn giải Bảng~\ref{tab:gdp}.} Nước giàu hơn công bố nhiều hơn: tương quan hạng
+Spearman giữa GDP đầu người và số công bố là \textbf{0,4825}, nhóm GDP cao có 22.071 bài, gấp
+hơn sáu lần nhóm cực thấp. Nhưng tỷ lệ OA \emph{không} tăng theo GDP: tương quan Spearman với
+tỷ lệ OA là \textbf{−0,3151}, và các nhóm không xếp theo thứ tự thu nhập — cao nhất là nhóm
+Thấp (76,46\%), thấp nhất là nhóm Cực thấp (49,87\%), cách nhau \textbf{26,59 điểm \%}.
+\emph{Giới hạn:} mỗi nhóm bị một nước lớn chi phối — Ấn Độ chiếm 2.596/3.589 bài của nhóm Cực
+thấp, Indonesia 2.195/5.735 bài của nhóm Thấp, Trung Quốc 6.519/12.008 bài của nhóm Trung
+bình — nên khác biệt giữa các nhóm phần lớn là khác biệt giữa vài nước. Tương quan chỉ mô tả
+liên hệ trong mẫu, không chứng minh GDP là nguyên nhân.
+
+\subsection{Trả lời câu hỏi}
+\begin{itemize}
+  \item \textbf{Số công bố} phân bố rất tập trung: 175 nước có công bố nhưng top 10 chiếm
+  60,91\%; Hoa Kỳ dẫn đầu với 7.608 bài, tiếp theo là Trung Quốc với 6.519 bài.
+  \item \textbf{Tỷ lệ truy cập mở} chung là 63,91\%, dao động từ 36,11\% (Oman) tới 91,07\%
+  (Indonesia) giữa các nước có từ 30 công bố.
+  \item \textbf{Chênh lệch:} top 10 có tỷ lệ OA 60,89\%, thấp hơn các nước còn lại (68,62\%)
+  7,73 điểm \%; nguyên nhân chính là hai nước công bố nhiều nhưng ít mở, Trung Quốc và Ấn Độ.
+\end{itemize}
+
+% =============================================================================
+\section{Kiểm chứng}
+% =============================================================================
+
+Kiểm thử viết bằng \code{pytest}, chỉ dùng tệp mẫu trong \code{tests/du\_lieu\_mau/} (mỗi tệp
+dưới 100 KB), không cần mạng và không cần thư mục \code{data/}. Bảng~\ref{tab:test} liệt kê
+các tệp kiểm thử; danh sách đầy đủ tên hàm ở Phụ lục~B.
+
+\begin{table}[H]
+\centering\small
+\caption{Các tệp kiểm thử}
+\label{tab:test}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.2cm}rrL}
+\toprule
+\textbf{Tệp} & \textbf{Hàm} & \textbf{Ca chạy} & \textbf{Nội dung chính} \\
+\midrule
+\code{test\_nap.py} & 15 & 15 & Làm phẳng JSON OpenAlex, gộp chỉ số World Bank, ghép nguồn (khoá phải trùng, thiếu cột khoá, ít hơn hai nguồn), thu thập dùng bộ đệm mà không gọi mạng \\
+\code{test\_lam\_sach.py} & 16 & 25 & Các bước làm sạch, không sửa đầu vào, suy quốc gia từ nhiều cách viết, không khớp chuỗi con, ngày giả, bất biến \code{thong\_ke\_lam\_sach} \\
+\code{test\_phan\_tich.py} & 17 & 17 & Tổng hợp theo quốc gia, xếp hạng ổn định khi bằng nhau, tỷ lệ OA bỏ qua ô thiếu, nhóm GDP và tương quan \\
+\code{test\_bieu\_do.py} & 16 & 16 & Tạo đủ tệp PNG, chỉ ghi vào thư mục ra, độ phân giải $\geq 150$ dpi, số liệu vẽ khớp số tính tay \\
+\code{test\_chay.py} & 5 & 5 & Các giai đoạn của \code{chay.py}, khuôn \code{tom\_tat.json}, thứ tự giai đoạn của lệnh \code{tat-ca} \\
+\midrule
+\textbf{Tổng} & \textbf{69} & \textbf{78} & Đề yêu cầu từ 12 hàm kiểm thử trở lên \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Số ca chạy lớn hơn số hàm vì một số hàm trong \code{test\_lam\_sach.py} dùng
+\code{@pytest.mark.parametrize} để chạy với nhiều cách viết tên nước và nhiều giá trị cấu hình
+sai.
+
+\textbf{Ba ca biên bắt buộc.} Mỗi ca biên được kiểm ở cả ba khâu làm sạch, phân tích và vẽ,
+bằng \code{pytest.raises} với đúng loại ngoại lệ (Bảng~\ref{tab:bien}).
+
+\begin{table}[H]
+\centering\small
+\caption{Ba ca biên bắt buộc và ngoại lệ được kiểm}
+\label{tab:bien}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.0cm}L>{\raggedright\arraybackslash}p{2.8cm}}
+\toprule
+\textbf{Ca biên} & \textbf{Hàm kiểm thử} & \textbf{Ngoại lệ} \\
+\midrule
+Bảng rỗng & \code{test\_lam\_sach\_bang\_rong}, \code{test\_tong\_hop\_bao\_loi\_voi\_bang\_rong}, \code{test\_ve\_bieu\_do\_bang\_rong} & \code{DuLieuRongError} \\
+Thiếu một cột bắt buộc & \code{test\_lam\_sach\_thieu\_cot}, \code{test\_tong\_hop\_bao\_loi\_khi\_thieu\_cot}, \code{test\_ve\_bieu\_do\_thieu\_cot}, \code{test\_bo\_ghep\_nguon\_thieu\_cot\_khoa} & \code{ThieuCotError} \\
+Cột toàn giá trị thiếu & \code{test\_lam\_sach\_cot\_toan\_gia\_tri\_thieu}, \code{test\_tong\_hop\_bao\_loi\_khi\_cot\_toan\_gia\_tri\_thieu}, \code{test\_ve\_bieu\_do\_cot\_toan\_gia\_tri\_thieu} & \code{DuLieuRongError} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Kiểm thử bất biến.} \code{test\_thong\_ke\_lam\_sach\_bat\_bien} chạy làm sạch trên
+\code{tests/du\_lieu\_mau/lam\_sach\_mau.csv} (10 dòng) và so \code{thong\_ke\_lam\_sach} với số
+đếm tay: 5 dòng thiếu mã, trong đó 3 dòng suy được (\code{Japan}, \code{U.S.A.},
+\code{Vietnam}) nên \code{danh\_muc\_chuan\_hoa = 3} và \code{gia\_tri\_thieu = 2}; công bố
+\code{W1} có 3 dòng cùng mã \code{US} nên \code{ban\_ghi\_trung = 2}; một ô ngày
+\code{khong-phai-ngay} nên \code{kieu\_sai = 1}. Bất biến được kiểm là
+$10 - 2 - 2 = 6$ dòng còn lại, khớp với \code{test\_lam\_sach\_truong\_hop\_thuong}. Dòng
+Namibia (\code{NA}) trong tệp mẫu đồng thời kiểm khuyết tật ở mục 3.6.
+
+\textbf{Kết quả chạy.} Trên Python 3.12.3, Ubuntu 24.04:
+\code{python -m pytest -q} cho \textbf{78 passed} (69 hàm, 0 lỗi) trong khoảng 10 giây.
+Lệnh \code{python chay.py --giai-doan tat-ca} hoàn tất với mã thoát 0; chạy lại cho
+\code{tom\_tat.json} giống hệt lần trước (trừ khoá thời gian chạy).
+
+% =============================================================================
+\section{Giới hạn của kết quả}
+\label{sec:gioihan}
+% =============================================================================
+
+Các kết luận ở mục 5 mô tả đúng mẫu đã thu thập. Những điểm dưới đây cho biết kết luận nào
+chưa đủ dữ liệu để khẳng định cho toàn lĩnh vực.
+
+\begin{itemize}
+  \item \textbf{Mẫu, không phải toàn bộ.} Mỗi năm chỉ lấy ngẫu nhiên 10.000 công bố, nên số
+  theo năm là tỷ phần trong mẫu cố định, không đo được tăng trưởng tuyệt đối; thứ hạng sát
+  nhau (Hàn Quốc 957, Nhật Bản 956, Ý 941) có thể đổi với một mẫu khác.
+  \item \textbf{Bài bị loại vì không có quốc gia.} 55.764 dòng không xác định được quốc gia
+  đã bị loại, làm 24.557/60.000 bài (40,93\%) không có mặt trong phân tích. Nếu việc thiếu
+  thông tin cơ sở xảy ra không đều giữa các nước, tỷ trọng và tỷ lệ OA của các nước đó bị
+  lệch mà dữ liệu hiện có không đo được mức lệch.
+  \item \textbf{Đơn vị đếm.} Quốc gia xác định theo cơ sở của tác giả và một bài được tính
+  cho nhiều nước, nên tỷ lệ OA chung 63,91\% là trên 43.729 cặp công bố–quốc gia chứ không
+  phải trên 35.443 bài.
+  \item \textbf{Thời điểm tải.} Trạng thái OA và số trích dẫn là ảnh chụp lúc tải dữ liệu;
+  bài 2024–2025 còn có thể chuyển sang OA sau thời gian cấm (\emph{embargo}).
+  \item \textbf{Phân loại lĩnh vực.} Concept \code{C41008148} do OpenAlex gán tự động; một số
+  bài có thể bị gán nhầm vào hoặc ra khỏi Khoa học máy tính.
+  \item \textbf{Bất thường của nguồn.} Đỉnh năm 2022 của Hoa Kỳ (775 dòng có ngày 22–25/3/2022,
+  phần lớn \code{green} OA) cho thấy có đợt nạp hàng loạt; nhóm chưa lọc các đợt này nên số
+  của Hoa Kỳ và tỷ lệ OA của top 10 năm 2022 bị kéo lên.
+  \item \textbf{Ngưỡng.} Kết luận về chênh lệch phụ thuộc vào ngưỡng top 10 và ngưỡng
+  $\geq 30$ công bố; Oman đứng cuối chỉ với 36 bài. Với ngưỡng khác, thành phần nhóm dẫn đầu
+  và nước cao nhất, thấp nhất có thể đổi.
+  \item \textbf{Tương quan không phải nhân quả.} Hệ số Spearman 0,4825 và −0,3151 chỉ mô tả
+  liên hệ trong mẫu 162 nước có GDP. Đài Loan (\code{TW}) cùng 8 vùng lãnh thổ không có trong
+  World Bank, và 4 nước World Bank không có GDP (\code{ER}, \code{KP}, \code{SS}, \code{YE}),
+  nằm ngoài phân tích GDP.
+\end{itemize}
+
+\textbf{Phần chưa làm được.} Chưa tính khoảng tin cậy (ví dụ bằng bootstrap) cho chênh lệch
+−7,73 điểm \%; chưa chuẩn hoá số công bố theo dân số dù đã có cột \code{dan\_so}; chưa tách
+các hình thức OA (\code{gold}, \code{green}…) và chưa lọc các đợt nạp hàng loạt.
+
+% =============================================================================
+\section{Phân công và lịch sử làm việc}
+% =============================================================================
+
+\begin{table}[H]
+\centering\small
+\caption{Phân công (khớp \code{PHAN\_CONG.md}); số commit theo \code{git shortlog -sn} trên
+nhánh \code{main}, tính đến commit \code{13feb25} ngày 19/12/2026, gồm cả commit gộp}
+\label{tab:phancong}
+\begin{tabularx}{\linewidth}{lp{3.6cm}Lr}
+\toprule
+\textbf{MSSV} & \textbf{Họ tên} & \textbf{Mô-đun và lớp phụ trách} & \textbf{Commit} \\
+\midrule
+22110246 & Nguyễn Minh Trường & \code{nap.py}: \code{ThuThapApi}, \code{ThuThapOpenAlex}, \code{ThuThapWorldBank}, \code{TienIchTepJson}, \code{BoNapOpenAlex}, \code{BoNapWorldBank}; \code{cau\_hinh.py}: \code{CauHinhDuAn}; \code{cau\_hinh.yaml}; \code{tests/test\_nap.py} & 32 \\
+22110166 & Ngô Quốc Phương & \code{lop\_co\_so.py}: \code{BoNapDuLieu} và các lớp ngoại lệ; \code{nap.py}: \code{BoGhepNguon}; \code{chay.py}; \code{README.md}; \code{tai\_lieu/BAO\_CAO.pdf}, \code{tai\_lieu/SLIDE.pdf} & 33 \\
+22110030 & Nguyễn Đình Nhật Cường & \code{cau\_hinh.yaml}; \code{lam\_sach.py}: \code{ChuanHoaQuocGia}, \code{BoLamSach}; \code{tests/test\_lam\_sach.py}; \code{tai\_lieu/tu\_dien\_du\_lieu.md} & 41 \\
+22110101 & Trần Lâm & \code{phan\_tich.py}: \code{BoPhanTichCongBo}; \code{bieu\_do.py}: \code{BoVeBieuDo}; \code{tests/test\_phan\_tich.py}, \code{tests/test\_bieu\_do.py} & 11 \\
+\midrule
+ & & \textbf{Tổng} & \textbf{117} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tài khoản Git ứng với từng thành viên: Trường — \code{nmtruong0412}, \code{Nguyen Minh Truong};
+Phương — \code{pthekiller}; Cường — \code{cuongnhat915}; Lâm — \code{Tempuru}, \code{TrDuckBorl}.
+
+\begin{table}[H]
+\centering\small
+\caption{Số commit theo tuần và các mốc chính}
+\label{tab:tuan}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.2cm}rrrrL}
+\toprule
+\textbf{Tuần} & \textbf{Trường} & \textbf{Phương} & \textbf{Cường} & \textbf{Lâm} & \textbf{Mốc chính} \\
+\midrule
+23–29/11 & 1 & 11 & 0 & 0 & Khởi tạo cấu trúc kho, \code{lop\_co\_so.py}, \code{cau\_hinh.yaml} ban đầu \\
+30/11–06/12 & 29 & 0 & 0 & 0 & Khâu nạp: \code{ThuThapApi} và hai lớp con, hai bộ nạp, \code{BoGhepNguon}, \code{chay.py}, \code{test\_nap.py} \\
+07–13/12 & 0 & 0 & 13 & 0 & Khâu làm sạch: \code{ChuanHoaQuocGia}, \code{BoLamSach}, \code{thong\_ke\_lam\_sach}, notebook khảo sát, \code{test\_lam\_sach.py} \\
+14–20/12 & 2 & 22 & 28 & 11 & Phân tích và nhóm GDP, biểu đồ, nối các giai đoạn trong \code{chay.py}, \code{README.md}, từ điển dữ liệu, dữ liệu thô, \code{tom\_tat.json} theo khuôn mục 5.4 \\
+\midrule
+\textbf{Tổng} & \textbf{32} & \textbf{33} & \textbf{41} & \textbf{11} & \textbf{117 commit} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Quy trình.} Mỗi phần việc làm trên một nhánh riêng (ví dụ \code{Phuong},
+\code{feat/nap\_du\_lieu}, \code{test/nap\_du\_lieu}, \code{refactor/project-structure},
+\code{Lam/phan\_tich}, \code{pthekiller-run-completed-modules}, \code{sua-notebook-khao-sat},
+\code{bo-sung-tu-dien-du-lieu}) rồi gộp về \code{main} qua 21 pull request trên GitHub hoặc
+\code{git merge}; nhánh \code{main} có 27 commit gộp. Thông điệp commit mô tả việc đã làm,
+ví dụ \emph{``Ghi tom\_tat.json dung khuon muc 5.4: luu thong ke lam sach vao interim''}.
+
+% =============================================================================
+% PHU LUC (khong tinh trang)
+% =============================================================================
+\clearpage
+\setcounter{page}{1}
+\renewcommand{\thepage}{PL-\arabic{page}}
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\titleformat{\section}{\Large\bfseries\color{xanhdam}}{Phụ lục \thesection.}{0.5em}{}
+
+\section{Các quốc gia có từ 30 công bố trở lên}
+
+81 quốc gia, xếp theo số công bố giảm dần; đây là tập dùng để tìm tỷ lệ OA cao nhất
+(Indonesia) và thấp nhất (Oman). Số liệu lấy từ \code{ket\_qua/bang/tong\_hop\_quoc\_gia.csv};
+tên quốc gia theo World Bank.
+
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{rll rr @{\hspace{12pt}} rll rr}
+\toprule
+\textbf{\#} & \textbf{Mã} & \textbf{Quốc gia} & \textbf{Bài} & \textbf{OA (\%)} &
+\textbf{\#} & \textbf{Mã} & \textbf{Quốc gia} & \textbf{Bài} & \textbf{OA (\%)} \\
+\midrule
+\endhead
+1 & US & United States & 7.608 & 70,70 & 42 & NG & Nigeria & 195 & 80,51 \\
+2 & CN & China & 6.519 & 43,24 & 43 & MX & Mexico & 189 & 66,14 \\
+3 & IN & India & 2.596 & 40,10 & 44 & RO & Romania & 166 & 72,89 \\
+4 & ID & Indonesia & 2.195 & 91,07 & 45 & AE & United Arab Emirates & 160 & 50,62 \\
+5 & GB & United Kingdom & 1.783 & 70,56 & 46 & IL & Israel & 156 & 64,10 \\
+6 & DE & Germany & 1.568 & 64,86 & 47 & VN & Viet Nam & 155 & 58,06 \\
+7 & RU & Russian Federation & 1.278 & 65,96 & 48 & CO & Colombia & 151 & 76,82 \\
+8 & FR & France & 1.175 & 65,79 & 49 & IE & Ireland & 146 & 71,23 \\
+9 & KR & Korea, Rep. & 957 & 54,23 & 50 & DZ & Algeria & 145 & 37,24 \\
+10 & JP & Japan & 956 & 59,52 & 51 & HU & Hungary & 128 & 75,78 \\
+11 & IT & Italy & 941 & 69,82 & 52 & BD & Bangladesh & 127 & 59,06 \\
+12 & CA & Canada & 922 & 59,76 & 53 & PH & Philippines & 118 & 64,41 \\
+13 & BR & Brazil & 797 & 76,79 & 54 & MA & Morocco & 115 & 53,04 \\
+14 & AU & Australia & 785 & 61,53 & 55 & NZ & New Zealand & 104 & 67,31 \\
+15 & ES & Spain & 743 & 75,77 & 56 & RS & Serbia & 104 & 74,04 \\
+16 & UA & Ukraine & 689 & 88,82 & 57 & CL & Chile & 96 & 61,46 \\
+17 & IR & Iran, Islamic Rep. & 652 & 44,33 & 58 & AR & Argentina & 91 & 72,53 \\
+18 & NL & Netherlands & 558 & 82,08 & 59 & EC & Ecuador & 90 & 66,67 \\
+19 & TR & Turkiye & 527 & 71,92 & 60 & BG & Bulgaria & 86 & 65,12 \\
+20 & CH & Switzerland & 439 & 76,08 & 61 & JO & Jordan & 86 & 61,63 \\
+21 & MY & Malaysia & 413 & 66,59 & 62 & PE & Peru & 72 & 73,61 \\
+22 & SA & Saudi Arabia & 384 & 71,35 & 63 & TN & Tunisia & 69 & 56,52 \\
+23 & PL & Poland & 367 & 72,48 & 64 & KZ & Kazakhstan & 66 & 78,79 \\
+24 & SE & Sweden & 339 & 74,63 & 65 & HR & Croatia & 59 & 67,80 \\
+25 & HK & Hong Kong SAR, China & 332 & 49,70 & 66 & SK & Slovak Republic & 59 & 67,80 \\
+26 & EG & Egypt, Arab Rep. & 320 & 72,19 & 67 & CY & Cyprus & 57 & 71,93 \\
+27 & PK & Pakistan & 290 & 68,97 & 68 & SI & Slovenia & 54 & 83,33 \\
+28 & TW & Taiwan (không có trong WB) & 290 & 41,72 & 69 & KE & Kenya & 53 & 86,79 \\
+29 & PT & Portugal & 274 & 67,88 & 70 & QA & Qatar & 53 & 58,49 \\
+30 & BE & Belgium & 264 & 71,97 & 71 & LB & Lebanon & 50 & 56,00 \\
+31 & AT & Austria & 249 & 68,67 & 72 & MO & Macao SAR, China & 48 & 45,83 \\
+32 & IQ & Iraq & 247 & 73,28 & 73 & ET & Ethiopia & 47 & 80,85 \\
+33 & NO & Norway & 244 & 75,00 & 74 & LV & Latvia & 36 & 66,67 \\
+34 & SG & Singapore & 240 & 56,67 & 75 & NP & Nepal & 36 & 86,11 \\
+35 & GR & Greece & 236 & 63,56 & 76 & OM & Oman & 36 & 36,11 \\
+36 & DK & Denmark & 233 & 68,67 & 77 & LK & Sri Lanka & 35 & 57,14 \\
+37 & FI & Finland & 231 & 78,35 & 78 & EE & Estonia & 34 & 82,35 \\
+38 & UZ & Uzbekistan & 227 & 86,78 & 79 & LU & Luxembourg & 34 & 88,24 \\
+39 & TH & Thailand & 223 & 65,92 & 80 & AZ & Azerbaijan & 33 & 75,76 \\
+40 & CZ & Czechia & 198 & 63,13 & 81 & GH & Ghana & 32 & 81,25 \\
+41 & ZA & South Africa & 198 & 69,19 & & & & & \\
+\bottomrule
+\end{longtable}}
+
+\clearpage
+\section{Danh sách hàm kiểm thử}
+
+69 hàm kiểm thử trong 5 tệp; chạy bằng \code{python -m pytest -q} (78 ca, gồm các ca tham
+số hoá).
+
+{\footnotesize
+\begin{multicols}{2}
+\begin{itemize}[leftmargin=1em,itemsep=0pt,topsep=2pt]
+\item[] \textbf{test\_nap.py} (15 hàm)
+  \item \code{test\_nap\_du\_lieu\_giu\_so\_dong\_ben\_trai}
+  \item \code{test\_nap\_du\_lieu\_thu\_muc\_rong}
+  \item \code{test\_bo\_nap\_openalex\_lam\_phang\_nhieu\_quoc\_gia}
+  \item \code{test\_bo\_nap\_openalex\_lam\_phang\_khong\_co\_quoc\_gia}
+  \item \code{test\_bo\_nap\_openalex\_lam\_phang\_giu\_dong\_lap}
+  \item \code{test\_bo\_nap\_openalex\_lam\_phang\_giu\_tac\_gia\_khong\_quoc\_gia}
+  \item \code{test\_bo\_nap\_openalex\_tep\_thieu\_khoa\_results}
+  \item \code{test\_bo\_nap\_openalex\_khong\_co\_cong\_bo}
+  \item \code{test\_bo\_nap\_worldbank\_gop\_hai\_chi\_so}
+  \item \code{test\_bo\_nap\_worldbank\_nam\_khong\_hop\_le}
+  \item \code{test\_bo\_ghep\_nguon\_khoa\_ben\_phai\_trung}
+  \item \code{test\_bo\_ghep\_nguon\_thieu\_cot\_khoa}
+  \item \code{test\_bo\_ghep\_nguon\_it\_hon\_hai\_nguon}
+  \item \code{test\_thu\_thap\_openalex\_dung\_bo\_dem\_khong\_goi\_mang}
+  \item \code{test\_thu\_thap\_openalex\_nam\_bat\_dau\_lon\_hon\_ket\_thuc}
+\item[] \textbf{test\_lam\_sach.py} (16 hàm)
+  \item \code{test\_lam\_sach\_truong\_hop\_thuong}
+  \item \code{test\_lam\_sach\_dien\_lai\_cot\_world\_bank}
+  \item \code{test\_lam\_sach\_chuyen\_kieu\_ngay}
+  \item \code{test\_lam\_sach\_khong\_sua\_dau\_vao}
+  \item \code{test\_lam\_sach\_bang\_rong}
+  \item \code{test\_lam\_sach\_thieu\_cot}
+  \item \code{test\_lam\_sach\_cot\_toan\_gia\_tri\_thieu}
+  \item \code{test\_thong\_ke\_lam\_sach\_bat\_bien}
+  \item \code{test\_thong\_ke\_lam\_sach\_bang\_da\_sach}
+  \item \code{test\_thong\_ke\_lam\_sach\_kieu\_gia\_tri}
+  \item \code{test\_chuan\_hoa\_quoc\_gia\_nhieu\_cach\_viet}
+  \item \code{test\_chuan\_hoa\_quoc\_gia\_quet\_moi\_doan}
+  \item \code{test\_chuan\_hoa\_quoc\_gia\_khong\_khop\_chuoi\_con}
+  \item \code{test\_lam\_sach\_ngay\_gia\_thanh\_nat}
+  \item \code{test\_bo\_lam\_sach\_ngay\_khong\_chinh\_xac\_sai\_dang}
+  \item \code{test\_chuan\_hoa\_quoc\_gia\_khong\_suy\_duoc}
+\item[] \textbf{test\_phan\_tich.py} (17 hàm)
+  \item \code{test\_tong\_hop\_theo\_quoc\_gia}
+  \item \code{test\_tong\_hop\_theo\_xep\_on\_dinh\_khi\_bang\_so\_cong\_bo}
+  \item \code{test\_tong\_hop\_bao\_loi\_voi\_bang\_rong}
+  \item \code{test\_tong\_hop\_bao\_loi\_khi\_thieu\_cot}
+  \item \code{test\_tong\_hop\_bao\_loi\_khi\_cot\_toan\_gia\_tri\_thieu}
+  \item \code{test\_ty\_le\_oa\_pct\_bo\_qua\_o\_thieu}
+  \item \code{test\_ty\_le\_oa\_pct\_bang\_rong\_tra\_ve\_none}
+  \item \code{test\_tra\_loi\_cau\_hoi\_tong\_hop\_chi\_so}
+  \item \code{test\_tra\_loi\_cau\_hoi\_khong\_con\_nuoc\_nao\_ngoai\_nhom\_dan\_dau}
+  \item \code{test\_tong\_hop\_ham\_cong\_khai\_theo\_quoc\_gia}
+  \item \code{test\_tong\_hop\_ham\_cong\_khai\_bang\_rong}
+  \item \code{test\_tra\_loi\_cau\_hoi\_ham\_cong\_khai\_truong\_hop\_thuong}
+  \item \code{test\_tra\_loi\_cau\_hoi\_ham\_cong\_khai\_bang\_rong}
+  \item \code{test\_tao\_bo\_phan\_tich\_doc\_cau\_hinh\_du\_an}
+  \item \code{test\_tao\_bo\_phan\_tich\_khong\_phu\_thuoc\_thu\_muc\_chay}
+  \item \code{test\_phan\_nhom\_gdp\_tao\_bon\_nhom\_va\_thong\_ke}
+  \item \code{test\_phan\_tich\_gdp\_co\_tuong\_quan\_va\_bang\_nhom}
+\item[] \textbf{test\_bieu\_do.py} (16 hàm)
+  \item \code{test\_ve\_bieu\_do\_truong\_hop\_thuong}
+  \item \code{test\_ve\_bieu\_do\_chi\_ghi\_vao\_thu\_muc\_ra}
+  \item \code{test\_ve\_bieu\_do\_tao\_thu\_muc\_chua\_co}
+  \item \code{test\_ve\_bieu\_do\_do\_phan\_giai\_tu\_150}
+  \item \code{test\_ve\_bieu\_do\_khong\_sua\_dau\_vao}
+  \item \code{test\_ve\_bieu\_do\_mot\_quoc\_gia}
+  \item \code{test\_ve\_bieu\_do\_bang\_rong}
+  \item \code{test\_ve\_bieu\_do\_thieu\_cot}
+  \item \code{test\_ve\_bieu\_do\_cot\_toan\_gia\_tri\_thieu}
+  \item \code{test\_so\_cong\_bo\_theo\_nam\_tinh\_tay}
+  \item \code{test\_so\_cong\_bo\_theo\_nam\_nam\_khong\_co\_cong\_bo\_ghi\_0}
+  \item \code{test\_ty\_le\_oa\_theo\_nhom\_tinh\_tay}
+  \item \code{test\_ty\_le\_oa\_theo\_nhom\_khong\_co\_nhom\_con\_lai}
+  \item \code{test\_nhan\_quoc\_gia\_bo\_qua\_ma\_khong\_co\_ten}
+  \item \code{test\_ve\_nhom\_gdp\_tao\_png}
+  \item \code{test\_bo\_ve\_bieu\_do\_dpi\_duoi\_150}
+\item[] \textbf{test\_chay.py} (5 hàm)
+  \item \code{test\_giai\_doan\_phan\_tich\_tao\_tom\_tat\_va\_bang\_quoc\_gia}
+  \item \code{test\_giai\_doan\_phan\_tich\_chua\_co\_thong\_ke\_lam\_sach}
+  \item \code{test\_giai\_doan\_bieu\_do\_tao\_bon\_png}
+  \item \code{test\_giai\_doan\_bieu\_do\_cap\_nhat\_hinh\_trong\_tom\_tat}
+  \item \code{test\_lenh\_tat\_ca\_goi\_cac\_giai\_doan\_theo\_dung\_thu\_tu}
+\end{itemize}
+\end{multicols}}
+
+\end{document}

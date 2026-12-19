@@ -7,3 +7,15 @@ ket_qua/
 *.pyc
 .idea/
 .vscode/
+# Tep tam cua LaTeX (tai_lieu/*.tex)
+*.aux
+*.log
+*.toc
+*.out
+*.nav
+*.snm
+*.vrb
+*.fls
+*.fdb_latexmk
+*.xdv
+*.synctex.gz
