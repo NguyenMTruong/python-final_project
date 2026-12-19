@@ -4,7 +4,8 @@ Tài liệu này tóm tắt những gì hai tệp PDF phải có, theo mục 6.2
 (mục 8) của đề `DoAn_CuoiKy-2.md`. Mỗi mục ghi rõ: đề bắt buộc gì, lấy nội dung ở đâu trong
 kho, và con số nào phải dùng.
 
-Hai tệp đặt tại `tai_lieu/BAO_CAO.pdf` và `tai_lieu/SLIDE.pdf`.
+Hai tệp đặt tại `tai_lieu/BAO_CAO.pdf` và `tai_lieu/SLIDE.pdf`. Cả hai được viết bằng
+LaTeX trước rồi mới biên dịch ra PDF, nên tổng cộng có **4 tệp** (xem mục 5).
 
 ---
 
@@ -253,3 +254,75 @@ phần mã mỗi người đứng tên vì vấn đáp hỏi theo phần đó):
 - [ ] Mọi con số trùng `ket_qua/tom_tat.json` của lần chạy cuối
 - [ ] Mọi biểu đồ có nhãn trục, đơn vị, chú giải; trục không bị cắt gây hiểu nhầm
 - [ ] Không có biểu đồ tròn > 6 nhóm, không có hai trục tung khác đơn vị
+
+---
+
+## 5. Quy trình: viết LaTeX trước, biên dịch PDF sau
+
+### 5.1 Bốn tệp cần tạo
+
+| Tệp | Vai trò | Lớp tài liệu |
+|---|---|---|
+| `tai_lieu/BAO_CAO.tex` | Mã nguồn LaTeX của báo cáo | `article` |
+| `tai_lieu/BAO_CAO.pdf` | Báo cáo nộp, biên dịch từ `BAO_CAO.tex` | — |
+| `tai_lieu/SLIDE.tex` | Mã nguồn LaTeX của slide | `beamer` |
+| `tai_lieu/SLIDE.pdf` | Slide nộp, biên dịch từ `SLIDE.tex` | — |
+
+Thứ tự làm:
+
+1. Viết `BAO_CAO.tex` theo mục 1, rồi biên dịch ra `BAO_CAO.pdf` và kiểm số trang
+   (8–12 trang, không kể bìa và phụ lục).
+2. Viết `SLIDE.tex` theo mục 2, dùng lại số liệu, hình và sơ đồ lớp của báo cáo, rồi biên
+   dịch ra `SLIDE.pdf` và kiểm số trang (10–12 trang, kể cả bìa).
+3. Đối chiếu số liệu trong cả hai PDF với `ket_qua/tom_tat.json` (danh mục ở mục 4).
+
+### 5.2 Quy ước viết LaTeX
+
+- **Trình biên dịch:** `xelatex` (đã cài qua TinyTeX). Tiếng Việt dùng `fontspec` với một
+  font có đủ dấu, ví dụ `TeX Gyre Termes` cho báo cáo và `DejaVu Sans` cho slide. Không dùng
+  `pdflatex` vì máy chưa có gói `vietnam.sty`.
+- **Hình kết quả:** chèn trực tiếp từ `ket_qua/hinh/` bằng đường dẫn tương đối, ví dụ
+  `\includegraphics[width=\linewidth]{../ket_qua/hinh/h1_so_cong_bo_theo_quoc_gia.png}`.
+  Không chép hình sang chỗ khác, để chạy lại mã ra hình mới thì chỉ cần biên dịch lại.
+- **Sơ đồ quan hệ giữa các lớp:** vẽ bằng TikZ ngay trong tệp `.tex`. Dùng cùng một sơ đồ cho
+  báo cáo mục 4 và slide trang 5.
+- **Số liệu:** gõ đúng như `ket_qua/tom_tat.json` của lần chạy cuối, viết theo kiểu Việt Nam
+  (dấu phẩy thập phân, dấu chấm phân cách hàng nghìn: 63,91%; 43.729). Sau khi sửa số ở một
+  tệp phải sửa cả tệp kia.
+- **Slide (`beamer`):** mỗi trang là một `frame`, theo đúng bố cục ở mục 2. Không dùng
+  `lstlisting`, `verbatim` hay `minted` để chèn mã nguồn.
+- **Không dùng đường dẫn tuyệt đối** trong tệp `.tex` (đề cấm đường dẫn tuyệt đối trong mọi
+  tệp của kho).
+
+### 5.3 Biên dịch
+
+Chạy từ thư mục gốc của kho:
+
+```bash
+cd tai_lieu
+latexmk -xelatex BAO_CAO.tex
+latexmk -xelatex SLIDE.tex
+latexmk -c          # xoá tệp tạm, giữ lại PDF
+cd ..
+```
+
+Chạy `latexmk` để nó tự biên dịch nhiều lần cho mục lục và tham chiếu chéo được cập nhật.
+
+### 5.4 Tệp tạm và Git
+
+- Commit cả 4 tệp (`.tex` và `.pdf`). Không commit tệp tạm.
+- Thêm vào `.gitignore` các mẫu: `*.aux`, `*.log`, `*.toc`, `*.out`, `*.nav`, `*.snm`,
+  `*.vrb`, `*.fls`, `*.fdb_latexmk`, `*.xdv`, `*.synctex.gz`.
+  Lưu ý: mẫu `*.log` sẽ loại cả `ket_qua/nhat_ky.log`, nhưng `ket_qua/` vốn đã bị loại nên
+  không ảnh hưởng.
+
+### 5.5 Thông tin chưa có trong kho, phải bổ sung trước khi viết
+
+- **Mã lớp** để ghi lên bìa báo cáo và bìa slide.
+- **Chọn một bản câu hỏi phân tích:** bản cụ thể (Khoa học máy tính, 2020–2025) như ở mục 0,
+  hay bản chung trong khoá `cau_hoi` của `tom_tat.json`. Dùng cùng một bản ở `README.md`,
+  `tom_tat.json`, báo cáo và slide.
+- **Số commit thật của từng người**, theo `git shortlog -sn`, để cập nhật `PHAN_CONG.md` và
+  mục 8 của báo cáo.
+- Chạy lại `python chay.py --giai-doan tat-ca` để có `ket_qua/` mới nhất trước khi lấy số và
+  hình.
