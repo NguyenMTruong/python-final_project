@@ -26,9 +26,15 @@ LaTeX trước rồi mới biên dịch ra PDF, nên tổng cộng có **4 tệp
 
 ### Câu hỏi phân tích (viết thống nhất ở cả hai tệp)
 
-> Trong lĩnh vực Khoa học máy tính (OpenAlex concept `C41008148`), giai đoạn 2020–2025,
-> số lượng công bố và tỷ lệ truy cập mở phân bố như thế nào giữa các quốc gia, và mức chênh
-> lệch giữa nhóm quốc gia dẫn đầu với các quốc gia còn lại ra sao?
+Chép nguyên văn câu hỏi trong bản đăng ký (trùng khoá `cau_hoi` của `cau_hinh.yaml` và
+`tom_tat.json`), rồi ghi phạm vi nhóm chọn ngay bên dưới:
+
+> Trong một lĩnh vực khoa học xác định qua các năm gần đây, số lượng công bố và tỷ lệ truy
+> cập mở phân bố như thế nào giữa các quốc gia, và mức chênh lệch giữa nhóm quốc gia dẫn đầu
+> với các quốc gia còn lại ra sao?
+>
+> *Phạm vi nhóm chọn:* "một lĩnh vực khoa học xác định" là Khoa học máy tính (OpenAlex
+> concept `C41008148`); "các năm gần đây" là 2020–2025.
 
 ### Bộ số liệu chính (từ `ket_qua/tom_tat.json`, lần chạy hiện tại)
 
@@ -319,9 +325,8 @@ Chạy `latexmk` để nó tự biên dịch nhiều lần cho mục lục và t
 ### 5.5 Thông tin chưa có trong kho, phải bổ sung trước khi viết
 
 - **Mã lớp** để ghi lên bìa báo cáo và bìa slide.
-- **Chọn một bản câu hỏi phân tích:** bản cụ thể (Khoa học máy tính, 2020–2025) như ở mục 0,
-  hay bản chung trong khoá `cau_hoi` của `tom_tat.json`. Dùng cùng một bản ở `README.md`,
-  `tom_tat.json`, báo cáo và slide.
+- ~~Chọn một bản câu hỏi phân tích~~ (đã chốt): dùng nguyên văn câu trong bản đăng ký
+  (khoá `cau_hoi`), kèm dòng phạm vi, ở `README.md`, `tom_tat.json`, báo cáo và slide (mục 0).
 - **Số commit thật của từng người**, theo `git shortlog -sn`, để cập nhật `PHAN_CONG.md` và
   mục 8 của báo cáo.
 - Chạy lại `python chay.py --giai-doan tat-ca` để có `ket_qua/` mới nhất trước khi lấy số và
