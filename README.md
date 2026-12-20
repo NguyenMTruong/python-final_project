@@ -192,7 +192,7 @@ quốc gia là số công bố có ít nhất một tác giả thuộc quốc gi
 | Chênh lệch top 10 so với các nước còn lại | **−7,73 điểm %** |
 | Tương quan Spearman: GDP đầu người – số công bố | 0,4825 |
 | Tương quan Spearman: GDP đầu người – tỷ lệ truy cập mở | −0,3151 |
-| Chênh lệch tỷ lệ truy cập mở giữa nhóm GDP cao nhất và thấp nhất | 26,59 điểm % |
+| Chênh lệch tỷ lệ truy cập mở giữa nhóm GDP có tỷ lệ cao nhất (Thấp, 76,46%) và thấp nhất (Cực thấp, 49,87%) | 26,59 điểm % |
 
 Trả lời câu hỏi:
 
