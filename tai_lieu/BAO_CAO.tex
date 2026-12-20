@@ -154,17 +154,17 @@ Dữ liệu OpenAlex và World Bank\par}
 \section{Câu hỏi phân tích và lý do chọn}
 % =============================================================================
 
-\HopCauHoi{\textbf{Câu hỏi phân tích.} Trong lĩnh vực Khoa học máy tính (OpenAlex concept
-\code{C41008148}), giai đoạn 2020–2025, số lượng công bố và tỷ lệ truy cập mở phân bố như
-thế nào giữa các quốc gia, và mức chênh lệch giữa nhóm quốc gia dẫn đầu với các quốc gia
-còn lại ra sao?}
+\HopCauHoi{\textbf{Câu hỏi phân tích.} Trong một lĩnh vực khoa học xác định qua các năm gần
+đây, số lượng công bố và tỷ lệ truy cập mở phân bố như thế nào giữa các quốc gia, và mức
+chênh lệch giữa nhóm quốc gia dẫn đầu với các quốc gia còn lại ra sao?\par\vspace{3pt}
+\emph{Phạm vi nhóm chọn:} ``một lĩnh vực khoa học xác định'' là \textbf{Khoa học máy tính}
+(OpenAlex concept \code{C41008148}); ``các năm gần đây'' là \textbf{2020–2025}.}
 
 \textbf{Lý do chọn.}
 \begin{itemize}
   \item \textbf{Khoa học máy tính} là lĩnh vực của nhóm, có lượng công bố lớn và gần như
-  quốc gia nào cũng tham gia, nên một mẫu vài chục nghìn bài đã đủ để so sánh nhiều nước.
-  OpenAlex gắn concept \code{C41008148} cho lĩnh vực này, nên chỉ cần một bộ lọc của API là
-  lấy được dữ liệu và người khác tải lại được đúng như vậy.
+  quốc gia nào cũng tham gia, nên một mẫu vài chục nghìn bài đã đủ để so sánh nhiều nước;
+  chỉ cần một bộ lọc concept của OpenAlex là người khác tải lại được đúng dữ liệu này.
   \item \textbf{Giai đoạn 2020–2025} là sáu năm gần nhất: đủ dài để thấy xu hướng theo năm
   mà vẫn phản ánh tình hình hiện tại. Khoảng năm này trùng với khoảng năm lấy dân số và GDP
   từ World Bank, nhờ vậy hai nguồn ghép được theo năm.
@@ -865,7 +865,7 @@ Phương — \code{pthekiller}; Cường — \code{cuongnhat915}; Lâm — \code
 \textbf{Quy trình.} Mỗi phần việc làm trên một nhánh riêng (ví dụ \code{Phuong},
 \code{feat/nap\_du\_lieu}, \code{test/nap\_du\_lieu}, \code{refactor/project-structure},
 \code{Lam/phan\_tich}, \code{pthekiller-run-completed-modules}, \code{sua-notebook-khao-sat},
-\code{bo-sung-tu-dien-du-lieu}) rồi gộp về \code{main} qua 21 pull request trên GitHub hoặc
+\code{bo-sung-tu-dien-du-lieu}) rồi gộp về \code{main} qua 19 pull request trên GitHub hoặc
 \code{git merge}; nhánh \code{main} có 27 commit gộp. Thông điệp commit mô tả việc đã làm,
 ví dụ \emph{``Ghi tom\_tat.json dung khuon muc 5.4: luu thong ke lam sach vao interim''}.
 

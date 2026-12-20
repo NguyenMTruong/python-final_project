@@ -2,9 +2,12 @@
 
 ## Cau hoi phan tich
 
-Trong lĩnh vực Khoa học máy tính (OpenAlex concept `C41008148`), giai đoạn 2020–2025,
-số lượng công bố và tỷ lệ truy cập mở (open access) phân bố như thế nào giữa các quốc gia,
-và mức chênh lệch giữa nhóm quốc gia dẫn đầu với các quốc gia còn lại ra sao?
+Trong một lĩnh vực khoa học xác định qua các năm gần đây, số lượng công bố và tỷ lệ truy
+cập mở phân bố như thế nào giữa các quốc gia, và mức chênh lệch giữa nhóm quốc gia dẫn đầu
+với các quốc gia còn lại ra sao?
+
+*Phạm vi nhóm chọn:* "một lĩnh vực khoa học xác định" là **Khoa học máy tính** (OpenAlex
+concept `C41008148`); "các năm gần đây" là **2020–2025**.
 
 Câu hỏi được trả lời bằng các con số trong khoá `ket_qua` của `ket_qua/tom_tat.json`:
 quốc gia nhiều công bố nhất, tỷ trọng của top 10, tỷ lệ truy cập mở cao nhất/thấp nhất, và
