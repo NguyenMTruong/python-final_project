@@ -52,7 +52,7 @@ Chép nguyên văn câu hỏi trong bản đăng ký (trùng khoá `cau_hoi` c�
 | Chênh lệch top 10 so với còn lại | `chenh_lech_oa_dan_dau_so_voi_con_lai_diem_pct` | −7,73 điểm % |
 | Spearman GDP đầu người – số công bố | `tuong_quan_spearman_gdp_so_cong_bo` | 0,4825 |
 | Spearman GDP đầu người – tỷ lệ OA | `tuong_quan_spearman_gdp_ty_le_oa` | −0,3151 |
-| Chênh lệch OA giữa nhóm GDP cao nhất và thấp nhất | `chenh_lech_ty_le_oa_cao_thap_pct` | 26,59 điểm % |
+| Chênh lệch OA giữa nhóm GDP có tỷ lệ OA cao nhất và thấp nhất | `chenh_lech_ty_le_oa_cao_thap_pct` | 26,59 điểm % |
 
 Số liệu làm sạch (khoá `thong_ke_lam_sach`): giá trị thiếu 55.764, bản ghi trùng 83.234,
 kiểu sai 6.339, danh mục chuẩn hoá 144.
